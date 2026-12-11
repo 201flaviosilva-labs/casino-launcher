@@ -1,0 +1,19 @@
+{
+  "name": "casino-launcher",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "host",
+    "games/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n host,slots -c magenta,yellow \"npm run dev -w host\" \"npm run dev -w games/slots\"",
+    "build": "npm run build --workspaces --if-present",
+    "preview": "concurrently -n host,slots -c magenta,yellow \"npm run preview -w host\" \"npm run preview -w games/slots\"",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

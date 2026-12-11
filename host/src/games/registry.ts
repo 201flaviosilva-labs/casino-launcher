@@ -1,0 +1,49 @@
+export type GameStatus = "available" | "coming-soon";
+
+export interface GameRemote {
+  /** Nome do remote, igual ao `name` do plugin de federation no projeto do jogo. */
+  name: string;
+  /** URL do remoteEntry.js publicado pelo jogo. */
+  entry: string;
+}
+
+export interface GameDefinition {
+  id: string;
+  name: string;
+  description: string;
+  accent: string;
+  status: GameStatus;
+  remote?: GameRemote;
+}
+
+/**
+ * Registo de jogos do launcher. Para adicionar um jogo novo:
+ * criar o remote em games/<jogo>, expor "./Game" e acrescentar aqui a entrada.
+ */
+export const games: GameDefinition[] = [
+  {
+    id: "slots",
+    name: "Fruit Slots",
+    description: "Slot machine clássica de 3 rolos.",
+    accent: "#e0a800",
+    status: "available",
+    remote: {
+      name: "slots",
+      entry: import.meta.env.VITE_SLOTS_REMOTE_URL ?? "http://localhost:5174/remoteEntry.js",
+    },
+  },
+  {
+    id: "roulette",
+    name: "Roleta Europeia",
+    description: "Roleta de 37 números com apostas simples.",
+    accent: "#c0392b",
+    status: "coming-soon",
+  },
+  {
+    id: "blackjack",
+    name: "Blackjack",
+    description: "Chega aos 21 sem rebentar.",
+    accent: "#16a085",
+    status: "coming-soon",
+  },
+];
