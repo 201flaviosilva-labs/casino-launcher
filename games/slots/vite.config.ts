@@ -9,7 +9,8 @@ const ORIGIN = `http://${HOST}:${PORT}`;
 
 // Remote "slots": expõe ./Game segundo o contrato @casino/game-contract.
 export default defineConfig({
-  base: `${ORIGIN}/`,
+  // Em produção (npm run build:deploy) o base vem de PUBLIC_BASE, ex.: "/games/slots/".
+  base: process.env.PUBLIC_BASE ?? `${ORIGIN}/`,
   server: { host: HOST, port: PORT, strictPort: true, origin: ORIGIN, cors: true },
   preview: { host: HOST, port: PORT, strictPort: true, cors: true },
   plugins: [

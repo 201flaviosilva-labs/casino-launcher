@@ -12,7 +12,10 @@
     "build": "npm run build --workspaces --if-present",
     "preview": "concurrently -n host,slots,roulette,blackjack,bingo,dice,crash -c magenta,yellow,red,green,cyan,blue,gray \"npm run preview -w host\" \"npm run preview -w games/slots\" \"npm run preview -w games/roulette\" \"npm run preview -w games/blackjack\" \"npm run preview -w games/bingo\" \"npm run preview -w games/dice\" \"npm run preview -w games/crash\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "build:deploy": "node scripts/build-deploy.mjs",
+    "netlify:preview": "npx netlify-cli deploy --dir=deploy",
+    "netlify:prod": "npx netlify-cli deploy --dir=deploy --prod"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

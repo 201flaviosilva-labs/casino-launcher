@@ -139,3 +139,6 @@ dist
 
 # Module Federation (vite plugin) temp
 .__mf__temp
+
+# Pasta gerada para publicação (npm run build:deploy)
+deploy

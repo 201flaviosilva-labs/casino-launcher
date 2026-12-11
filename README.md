@@ -20,8 +20,9 @@ Cada jogo tem o seu próprio projeto, porta, build e testes. Pode ser desenvolvi
 8. [Estilos (CSS-in-JS)](#estilos-css-in-js)
 9. [Testes e qualidade](#testes-e-qualidade)
 10. [Adicionar um jogo novo](#adicionar-um-jogo-novo)
-11. [Resolução de problemas](#resolução-de-problemas)
-12. [Limitações conhecidas](#limitações-conhecidas)
+11. [Deploy (Netlify)](#deploy-netlify)
+12. [Resolução de problemas](#resolução-de-problemas)
+13. [Limitações conhecidas](#limitações-conhecidas)
 
 ---
 
@@ -126,6 +127,8 @@ Abre **http://127.0.0.1:5173**.
 | `npm run preview` | Serve os builds de produção nas mesmas portas |
 | `npm run typecheck` | Só verificação de tipos em cada workspace |
 | `npm test` | Testes de todos os workspaces que os têm |
+| `npm run build:deploy` | Gera a pasta `deploy/` com tudo pronto a publicar (ver [Deploy](#deploy-netlify)) |
+| `npm run netlify:preview` / `netlify:prod` | Publica a pasta `deploy/` no Netlify (pré-visualização / produção) |
 
 Para trabalhar num só projeto, usa `-w`:
 
@@ -302,6 +305,40 @@ Exemplo com um jogo `poker` na porta 5180:
 5. **Registar no launcher**: acrescentar a entrada em `host/src/games/registry.ts`, com `remote: { name: "poker", entry: "http://127.0.0.1:5180/remoteEntry.js" }`.
 6. **Scripts**: acrescentar `"npm run dev -w games/poker"` aos scripts `dev` e `preview` do `package.json` da raiz.
 7. Correr `npm install` (para o workspace reconhecer o pacote novo), `npm test -w games/poker` e `npm run build`.
+
+## Deploy (Netlify)
+
+`npm run build:deploy` gera a pasta `deploy/` com o launcher e todos os jogos, pronta a publicar como **um único site**:
+
+```
+deploy/
+├── index.html, assets/…        ← launcher (host)
+├── _headers                     ← regras de cache para o Netlify
+└── games/
+    ├── slots/                   ← remoteEntry.js + assets/
+    ├── roulette/
+    └── …                        ← um por jogo
+```
+
+O que o script (`scripts/build-deploy.mjs`) faz:
+
+1. Corre os testes. `npm run build:deploy -- --skip-tests` salta este passo.
+2. Faz o build de cada jogo com `PUBLIC_BASE=/games/<jogo>/`. Sem esta variável, o `base` continua a ser o endereço local do `npm run dev`.
+3. Faz o build do host com `VITE_<JOGO>_REMOTE_URL=/games/<jogo>/remoteEntry.js`. Assim os jogos carregam do mesmo domínio que o launcher, sem configurar CORS.
+4. Junta tudo em `deploy/` e escreve o `_headers`: `index.html` e cada `remoteEntry.js` sem cache, para uma versão nova aparecer logo; `assets/` com cache longa, porque os ficheiros têm hash no nome.
+
+Os jogos novos em `games/` entram automaticamente no script.
+
+Formas de publicar:
+
+- **Arrastar e largar:** na app do Netlify, cria um site com deploy manual e larga a pasta `deploy`.
+- **Netlify CLI:**
+  - `npm run netlify:preview` gera um URL de pré-visualização.
+  - `npm run netlify:prod` publica em produção.
+  - Da primeira vez pede login e para escolher ou criar o site.
+- **Deploy contínuo por Git:** liga o repositório no Netlify. O `netlify.toml` já indica o comando (`npm run build:deploy`) e a pasta a publicar (`deploy`). Se o projeto estiver dentro de outro repositório, define o *Base directory* como `casino-launcher`.
+
+> Depois de um `build:deploy`, as pastas `dist` ficam com os caminhos de produção. Para voltar a usar o `npm run preview` local, corre de novo `npm run build`.
 
 ## Resolução de problemas
 
