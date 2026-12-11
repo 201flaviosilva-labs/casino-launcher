@@ -8,9 +8,9 @@
     "games/*"
   ],
   "scripts": {
-    "dev": "concurrently -n host,slots,roulette,blackjack,bingo -c magenta,yellow,red,green,cyan \"npm run dev -w host\" \"npm run dev -w games/slots\" \"npm run dev -w games/roulette\" \"npm run dev -w games/blackjack\" \"npm run dev -w games/bingo\"",
+    "dev": "concurrently -n host,slots,roulette,blackjack,bingo,dice -c magenta,yellow,red,green,cyan,blue \"npm run dev -w host\" \"npm run dev -w games/slots\" \"npm run dev -w games/roulette\" \"npm run dev -w games/blackjack\" \"npm run dev -w games/bingo\" \"npm run dev -w games/dice\"",
     "build": "npm run build --workspaces --if-present",
-    "preview": "concurrently -n host,slots,roulette,blackjack,bingo -c magenta,yellow,red,green,cyan \"npm run preview -w host\" \"npm run preview -w games/slots\" \"npm run preview -w games/roulette\" \"npm run preview -w games/blackjack\" \"npm run preview -w games/bingo\"",
+    "preview": "concurrently -n host,slots,roulette,blackjack,bingo,dice -c magenta,yellow,red,green,cyan,blue \"npm run preview -w host\" \"npm run preview -w games/slots\" \"npm run preview -w games/roulette\" \"npm run preview -w games/blackjack\" \"npm run preview -w games/bingo\" \"npm run preview -w games/dice\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present"
   },

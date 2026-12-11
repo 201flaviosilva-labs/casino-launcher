@@ -65,4 +65,15 @@ export const games: GameDefinition[] = [
       entry: import.meta.env.VITE_BINGO_REMOTE_URL ?? "http://127.0.0.1:5177/remoteEntry.js",
     },
   },
+  {
+    id: "dice",
+    name: "Role the Dice",
+    description: "Escolhe um número de 1 a 6. Acertar paga 5,7x a aposta.",
+    accent: "#2e86c1",
+    status: "available",
+    remote: {
+      name: "dice",
+      entry: import.meta.env.VITE_DICE_REMOTE_URL ?? "http://127.0.0.1:5178/remoteEntry.js",
+    },
+  },
 ];

@@ -33,11 +33,11 @@ Cada jogo tem o seu próprio projeto, porta, build e testes. Pode ser desenvolvi
                 │  lobby · carteira · ErrorBoundary         │
                 └───────────────┬──────────────────────────┘
                                 │ registerRemotes + loadRemote("<jogo>/Game")
-        ┌───────────────┬───────┴───────┬───────────────┬───────────────┐
-        ▼               ▼               ▼               ▼
-  slots :5174     roulette :5175   blackjack :5176   bingo :5177
-  remoteEntry.js  remoteEntry.js   remoteEntry.js    remoteEntry.js
-  expõe ./Game    expõe ./Game     expõe ./Game      expõe ./Game
+        ┌───────────────┬───────┴───────┬───────────────┬───────────────┬───────────────┐
+        ▼               ▼               ▼               ▼               ▼
+  slots :5174     roulette :5175   blackjack :5176   bingo :5177      dice :5178
+  remoteEntry.js  remoteEntry.js   remoteEntry.js    remoteEntry.js   remoteEntry.js
+  expõe ./Game    expõe ./Game     expõe ./Game      expõe ./Game     expõe ./Game
 
   Partilhados como singleton: react, react-dom, styled-components
   Tipos comuns: packages/game-contract (GameProps, GameWallet)
@@ -87,7 +87,8 @@ casino-launcher/
     ├── slots/                   ← Fruit Slots (porta 5174)
     ├── roulette/                ← Roleta Europeia (porta 5175)
     ├── blackjack/               ← Blackjack (porta 5176)
-    └── bingo/                   ← Bingo de 75 bolas (porta 5177)
+    ├── bingo/                   ← Bingo de 75 bolas (porta 5177)
+    └── dice/                    ← Role the Dice (porta 5178)
 ```
 
 Todos os jogos seguem a mesma estrutura:
@@ -112,7 +113,7 @@ Requisitos: Node 24 e npm 11 (as versões usadas no desenvolvimento).
 ```bash
 cd casino-launcher
 npm install        # instala e liga todos os workspaces
-npm run dev        # arranca o host e os 4 jogos em paralelo
+npm run dev        # arranca o host e os 5 jogos em paralelo
 ```
 
 Abre **http://127.0.0.1:5173**.
@@ -141,6 +142,7 @@ Portas:
 | roulette | 5175 | `roulette` |
 | blackjack | 5176 | `blackjack` |
 | bingo | 5177 | `bingo` |
+| dice (Role the Dice) | 5178 | `dice` |
 
 Todos os servidores usam `strictPort`: se a porta estiver ocupada, o arranque falha em vez de escolher outra (o registo aponta para portas fixas).
 
@@ -184,7 +186,7 @@ A **carteira pertence ao launcher**. Os jogos nunca alteram o saldo diretamente:
 }
 ```
 
-O URL de cada jogo pode ser trocado por variável de ambiente sem mexer no código: `VITE_SLOTS_REMOTE_URL`, `VITE_ROULETTE_REMOTE_URL`, `VITE_BLACKJACK_REMOTE_URL` e `VITE_BINGO_REMOTE_URL`. Serve, por exemplo, para apontar para um ambiente de testes ou para a CDN de produção.
+O URL de cada jogo pode ser trocado por variável de ambiente sem mexer no código: `VITE_SLOTS_REMOTE_URL`, `VITE_ROULETTE_REMOTE_URL`, `VITE_BLACKJACK_REMOTE_URL`, `VITE_BINGO_REMOTE_URL` e `VITE_DICE_REMOTE_URL`. Serve, por exemplo, para apontar para um ambiente de testes ou para a CDN de produção.
 
 ## Jogos incluídos
 
@@ -220,6 +222,16 @@ Bingo de 75 bolas com cartões 5x5 (B-I-N-G-O) e centro livre. Compras de 1 a 4 
 | 3 ou mais linhas | 20x |
 | Cartão cheio | 500x |
 
+### Role the Dice (`games/dice`)
+Escolhes um número de 1 a 6 e a aposta (10 a 100) e lanças o dado.
+- Se a face virada para cima for o número escolhido, recebes **5,7x a aposta**, seja qual for o número. Por exemplo, acertar com 10 créditos paga 57.
+- Fórmula: prémio = aposta × 6 × (1 − 0,05) = aposta × 5,7.
+  - A probabilidade de acertar é 1/6 para qualquer número, por isso o pagamento justo seria 6x.
+  - Os 5% são a margem da casa: o retorno teórico ao jogador é 95%, igual para todos os números, e nenhum número é melhor do que outro.
+  - O prémio é arredondado para baixo; com as apostas de 10, 20, 50 e 100 dá sempre um número inteiro.
+- Se falhares, perdes a aposta.
+- Mostra os últimos 10 lançamentos.
+
 ## Estilos (CSS-in-JS)
 
 Todos os estilos usam **styled-components**, na mesma convenção do projeto Quiz. Não há `style=` inline nem ficheiros `.css`.
@@ -245,25 +257,26 @@ Todos os estilos usam **styled-components**, na mesma convenção do projeto Qui
   | Roleta | 69 |
   | Blackjack | 50 |
   | Bingo | 52 |
+  | Role the Dice | 52 |
   | Slots | ainda sem testes |
 
 - `npm run build` corre o `tsc -b` em modo estrito antes do `vite build`, por isso um erro de tipos parte o build.
 
 ## Adicionar um jogo novo
 
-Exemplo com um jogo `poker` na porta 5178:
+Exemplo com um jogo `poker` na porta 5179:
 
 1. **Copiar** uma pasta existente, por exemplo `games/bingo`, para `games/poker`.
 2. Em `games/poker/package.json`, mudar o nome para `@casino/game-poker`.
 3. Em `games/poker/vite.config.ts`:
-   - mudar a porta para `5178`;
+   - mudar a porta para `5179`;
    - mudar o `name` do federation para `"poker"`;
    - manter o `exposes: { "./Game": "./src/Game.tsx" }` e os `shared` (react, react-dom, styled-components como singleton).
 4. **Implementar o jogo**:
    - regras em `src/rules.ts`, com testes em `src/rules.test.ts`;
    - componente em `src/Game.tsx`, que recebe `GameProps` e envolve o conteúdo no `ThemeProvider` do jogo;
    - estilos em `src/Game.styles.ts` e tema em `src/styles/theme.ts`.
-5. **Registar no launcher**: acrescentar a entrada em `host/src/games/registry.ts`, com `remote: { name: "poker", entry: "http://127.0.0.1:5178/remoteEntry.js" }`.
+5. **Registar no launcher**: acrescentar a entrada em `host/src/games/registry.ts`, com `remote: { name: "poker", entry: "http://127.0.0.1:5179/remoteEntry.js" }`.
 6. **Scripts**: acrescentar `"npm run dev -w games/poker"` aos scripts `dev` e `preview` do `package.json` da raiz.
 7. Correr `npm install` (para o workspace reconhecer o pacote novo), `npm test -w games/poker` e `npm run build`.
 
