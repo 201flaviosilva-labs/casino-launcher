@@ -1,4 +1,6 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
+
+export type CellState = "idle" | "marked" | "missed";
 
 export const Root = styled.div`
   display: flex;
@@ -6,11 +8,7 @@ export const Root = styled.div`
   gap: 1.25rem;
   padding: 1.5rem;
   border-radius: ${({ theme }) => theme.radius.xl};
-  background: radial-gradient(
-    circle at top,
-    ${({ theme }) => theme.colors.feltTop},
-    ${({ theme }) => theme.colors.feltBottom}
-  );
+  background: radial-gradient(circle at top, ${({ theme }) => theme.colors.bgTop}, ${({ theme }) => theme.colors.bgBottom});
   border: 2px solid ${({ theme }) => theme.colors.gold};
   color: ${({ theme }) => theme.colors.ink};
   font-family: ${({ theme }) => theme.typography.fontFamily};
@@ -36,11 +34,7 @@ export const Ball = styled.div`
   width: 76px;
   height: 76px;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 30% 30%,
-    ${({ theme }) => theme.colors.paper},
-    ${({ theme }) => theme.colors.gold}
-  );
+  background: radial-gradient(circle at 30% 30%, ${({ theme }) => theme.colors.cardBg}, ${({ theme }) => theme.colors.gold});
   color: ${({ theme }) => theme.colors.goldInk};
   font-weight: 900;
   line-height: 1.1;
@@ -52,6 +46,15 @@ export const Counter = styled.span`
   opacity: 0.85;
 `;
 
+export const ModeBadge = styled.span`
+  padding: 0.2rem 0.7rem;
+  border-radius: ${({ theme }) => theme.radius.pill};
+  border: 1px solid ${({ theme }) => theme.colors.gold};
+  color: ${({ theme }) => theme.colors.gold};
+  font-size: 0.8rem;
+  font-weight: 700;
+`;
+
 export const Board = styled.div`
   display: grid;
   grid-template-columns: 28px repeat(15, minmax(0, 1fr));
@@ -60,20 +63,20 @@ export const Board = styled.div`
 `;
 
 export const BoardLetter = styled.span`
-  font-weight: 900;
-  color: ${({ theme }) => theme.colors.gold};
   display: grid;
   place-items: center;
+  font-weight: 900;
+  color: ${({ theme }) => theme.colors.gold};
 `;
 
 export const BoardCell = styled.span<{ $drawn: boolean }>`
   display: grid;
   place-items: center;
   height: 22px;
-  border-radius: ${({ theme }) => theme.radius.xs};
-  background: ${({ theme, $drawn }) => ($drawn ? theme.colors.gold : theme.colors.board)};
-  color: ${({ theme, $drawn }) => ($drawn ? theme.colors.goldInk : "inherit")};
-  font-weight: ${({ $drawn }) => ($drawn ? 800 : "inherit")};
+  border-radius: ${({ theme }) => theme.radius.sm};
+  background: ${({ $drawn, theme }) => ($drawn ? theme.colors.gold : theme.colors.boardCell)};
+  color: ${({ $drawn, theme }) => ($drawn ? theme.colors.goldInk : "inherit")};
+  font-weight: ${({ $drawn }) => ($drawn ? 800 : 400)};
 `;
 
 export const Cards = styled.div`
@@ -84,9 +87,9 @@ export const Cards = styled.div`
 
 export const Card = styled.div`
   padding: 0.6rem;
-  border-radius: ${({ theme }) => theme.radius.lg};
-  background: ${({ theme }) => theme.colors.paper};
-  color: ${({ theme }) => theme.colors.paperInk};
+  border-radius: ${({ theme }) => theme.radius.card};
+  background: ${({ theme }) => theme.colors.cardBg};
+  color: ${({ theme }) => theme.colors.cardInk};
 `;
 
 export const CardGrid = styled.div`
@@ -98,18 +101,49 @@ export const CardGrid = styled.div`
 export const CardHead = styled.span`
   text-align: center;
   font-weight: 900;
-  color: ${({ theme }) => theme.colors.purple};
+  color: ${({ theme }) => theme.colors.cardHead};
 `;
 
-export const Cell = styled.span<{ $marked: boolean }>`
+export const Cell = styled.button<{ $state: CellState; $clickable: boolean }>`
   display: grid;
   place-items: center;
   height: 30px;
-  border-radius: ${({ theme }) => theme.radius.sm};
-  border: 1px solid ${({ theme, $marked }) => ($marked ? theme.colors.red : theme.colors.paperBorder)};
-  background: ${({ theme, $marked }) => ($marked ? theme.colors.red : "transparent")};
-  color: ${({ theme, $marked }) => ($marked ? theme.colors.white : "inherit")};
+  padding: 0;
+  border-radius: ${({ theme }) => theme.radius.md};
+  border: 1px solid ${({ theme }) => theme.colors.cellBorder};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.cardInk};
+  font: inherit;
   font-weight: 700;
+  cursor: ${({ $clickable }) => ($clickable ? "pointer" : "default")};
+
+  &:disabled {
+    opacity: 1;
+  }
+
+  ${({ $state, theme }) =>
+    $state === "marked" &&
+    css`
+      background: ${theme.colors.marked};
+      border-color: ${theme.colors.marked};
+      color: white;
+    `}
+
+  ${({ $state, theme }) =>
+    $state === "missed" &&
+    css`
+      background: ${theme.colors.goldSoft};
+      border: 2px dashed ${theme.colors.gold};
+    `}
+
+  ${({ $state, $clickable, theme }) =>
+    $clickable &&
+    $state === "idle" &&
+    css`
+      &:hover {
+        background: ${theme.colors.cellHover};
+      }
+    `}
 `;
 
 export const CardFooter = styled.div`
@@ -130,17 +164,17 @@ export const Option = styled.button<{ $active: boolean }>`
   padding: 0.4rem 0.9rem;
   border-radius: ${({ theme }) => theme.radius.pill};
   border: 1px solid ${({ theme }) => theme.colors.gold};
-  background: ${({ theme, $active }) => ($active ? theme.colors.gold : "transparent")};
-  color: ${({ theme, $active }) => ($active ? theme.colors.goldInk : theme.colors.gold)};
+  background: ${({ $active, theme }) => ($active ? theme.colors.gold : "transparent")};
+  color: ${({ $active, theme }) => ($active ? theme.colors.goldInk : theme.colors.gold)};
   cursor: pointer;
 `;
 
 export const Action = styled.button`
   padding: 0.65rem 1.4rem;
-  border-radius: ${({ theme }) => theme.radius.md};
+  border-radius: ${({ theme }) => theme.radius.lg};
   border: none;
-  background: ${({ theme }) => theme.colors.red};
-  color: ${({ theme }) => theme.colors.white};
+  background: ${({ theme }) => theme.colors.action};
+  color: white;
   font-weight: 800;
   cursor: pointer;
 `;

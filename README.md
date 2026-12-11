@@ -213,7 +213,14 @@ Sapato de 6 baralhos, baralhado de novo quando restam menos de 52 cartas. Pedir 
 Ainda não tem split, seguro nem várias mãos.
 
 ### Bingo (`games/bingo`)
-Bingo de 75 bolas com cartões 5x5 (B-I-N-G-O) e centro livre. Compras de 1 a 4 cartões a 10, 20 ou 50 créditos cada. Saem 40 bolas e os cartões marcam-se sozinhos. Prémios por cartão no fim da ronda:
+Bingo de 75 bolas com cartões 5x5 (B-I-N-G-O) e centro livre. Compras de 1 a 4 cartões a 10, 20 ou 50 créditos cada e saem 40 bolas. Há dois modos:
+- **Automático**: as bolas saem a cada 0,3 s e os cartões marcam-se sozinhos.
+- **Manual**: as bolas saem a cada 1,5 s e és tu que clicas nos números dos cartões.
+  - Só se marcam números que já saíram; um segundo clique desmarca.
+  - Quando saem todas as bolas tens tempo para marcar o que faltar, e carregas em **Conferir cartões**.
+  - **Só conta o que marcaste.** No fim, os números que saíram e ficaram por marcar aparecem a tracejado dourado.
+
+Prémios por cartão no fim da ronda:
 
 | Resultado | Paga |
 |---|---|
@@ -256,7 +263,7 @@ Todos os estilos usam **styled-components**, na mesma convenção do projeto Qui
   |---|---|
   | Roleta | 69 |
   | Blackjack | 50 |
-  | Bingo | 52 |
+  | Bingo | 64 |
   | Role the Dice | 52 |
   | Slots | ainda sem testes |
 

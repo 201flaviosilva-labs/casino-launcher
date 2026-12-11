@@ -96,3 +96,46 @@ export function settleCard(card: BingoCard, drawn: ReadonlySet<number>, price: n
   const multiplier = prizeMultiplier(lines, full);
   return { lines, full, multiplier, returned: price * multiplier };
 }
+
+export type MarkError = "free" | "not-on-card" | "not-drawn";
+
+/** Indica se o número existe no cartão (a casa livre não conta). */
+export function cardHas(card: BingoCard, value: number): boolean {
+  return value !== FREE && card.some((row) => row.includes(value));
+}
+
+/**
+ * Modo manual: o jogador clica num número do cartão.
+ * Marca se o número já saiu; se já estava marcado, desmarca.
+ * Nunca altera o conjunto recebido; em caso de erro devolve-o tal como estava.
+ */
+export function toggleMark(
+  marks: ReadonlySet<number>,
+  card: BingoCard,
+  value: number,
+  drawn: ReadonlySet<number>,
+): { marks: ReadonlySet<number>; error?: MarkError } {
+  if (value === FREE) return { marks, error: "free" };
+  if (!cardHas(card, value)) return { marks, error: "not-on-card" };
+  const next = new Set(marks);
+  if (next.has(value)) {
+    next.delete(value);
+    return { marks: next };
+  }
+  if (!drawn.has(value)) return { marks, error: "not-drawn" };
+  next.add(value);
+  return { marks: next };
+}
+
+/** Marcas que contam para o prémio: só as de números que saíram de facto. */
+export function effectiveMarks(marks: ReadonlySet<number>, drawn: ReadonlySet<number>): Set<number> {
+  return new Set([...marks].filter((n) => drawn.has(n)));
+}
+
+/** Números do cartão que saíram mas o jogador não marcou, por ordem crescente. */
+export function missedNumbers(card: BingoCard, marks: ReadonlySet<number>, drawn: ReadonlySet<number>): number[] {
+  return card
+    .flat()
+    .filter((n) => n !== FREE && drawn.has(n) && !marks.has(n))
+    .sort((a, b) => a - b);
+}
