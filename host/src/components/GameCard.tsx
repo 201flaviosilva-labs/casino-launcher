@@ -1,5 +1,5 @@
-import type { CSSProperties } from "react";
 import type { GameDefinition } from "../games/registry.ts";
+import * as S from "./GameCard.styles.ts";
 
 interface GameCardProps {
   game: GameDefinition;
@@ -10,17 +10,17 @@ export function GameCard({ game, onPlay }: GameCardProps) {
   const playable = game.status === "available" && Boolean(game.remote);
 
   return (
-    <article className="game-card" style={{ "--accent": game.accent } as CSSProperties}>
-      <div className="game-card__art">{game.name.charAt(0)}</div>
-      <h2 className="game-card__name">{game.name}</h2>
-      <p className="game-card__description">{game.description}</p>
+    <S.Card $accent={game.accent}>
+      <S.Art $accent={game.accent}>{game.name.charAt(0)}</S.Art>
+      <S.Name>{game.name}</S.Name>
+      <S.Description>{game.description}</S.Description>
       {playable ? (
-        <button className="game-card__play" onClick={onPlay}>
+        <S.PlayButton $accent={game.accent} onClick={onPlay}>
           Jogar
-        </button>
+        </S.PlayButton>
       ) : (
-        <span className="game-card__soon">Em breve</span>
+        <S.Soon>Em breve</S.Soon>
       )}
-    </article>
+    </S.Card>
   );
 }

@@ -1,5 +1,7 @@
 import type { GameProps } from "@casino/game-contract";
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
+import { ThemeProvider } from "styled-components";
+import * as S from "./Game.styles.ts";
 import {
   type Card,
   type Outcome,
@@ -10,6 +12,7 @@ import {
   settleHand,
   shuffle,
 } from "./rules.ts";
+import { theme } from "./styles/index.ts";
 
 const BETS = [10, 20, 50, 100] as const;
 const DECKS = 6;
@@ -17,79 +20,17 @@ const RESHUFFLE_AT = 52;
 
 type Phase = "betting" | "player" | "done";
 
-// Estilos inline para não colidir com o CSS do host.
-const styles = {
-  root: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "1.25rem",
-    padding: "1.5rem",
-    borderRadius: 16,
-    background: "radial-gradient(circle at top, #1e8449, #0b3d20)",
-    border: "2px solid #e0a800",
-    color: "#f5f1e6",
-    fontFamily: "system-ui, sans-serif",
-  },
-  title: { margin: 0, color: "#e0a800", letterSpacing: "0.1em", textTransform: "uppercase" },
-  seat: { display: "flex", flexDirection: "column", gap: "0.5rem" },
-  seatLabel: { display: "flex", gap: "0.75rem", alignItems: "baseline", opacity: 0.9 },
-  total: {
-    padding: "0.1rem 0.6rem",
-    borderRadius: 999,
-    background: "rgba(0, 0, 0, 0.35)",
-    fontWeight: 700,
-  },
-  hand: { display: "flex", gap: "0.5rem", minHeight: 112, flexWrap: "wrap" },
-  card: {
-    position: "relative",
-    width: 76,
-    height: 108,
-    borderRadius: 8,
-    background: "#fffaf0",
-    boxShadow: "0 2px 6px rgba(0, 0, 0, 0.4)",
-    fontWeight: 800,
-  },
-  cardBack: {
-    background: "repeating-linear-gradient(45deg, #7d1f1f, #7d1f1f 6px, #a93226 6px, #a93226 12px)",
-    border: "3px solid #fffaf0",
-  },
-  cardCorner: { position: "absolute", top: 6, left: 8, fontSize: "1rem" },
-  cardCenter: { position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: "2rem" },
-  controls: { display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" },
-  bet: {
-    padding: "0.4rem 0.9rem",
-    borderRadius: 999,
-    border: "1px solid #e0a800",
-    background: "transparent",
-    color: "#e0a800",
-    cursor: "pointer",
-  },
-  betActive: { background: "#e0a800", color: "#1b0d00" },
-  action: {
-    padding: "0.65rem 1.4rem",
-    borderRadius: 10,
-    border: "none",
-    background: "#c0392b",
-    color: "white",
-    fontWeight: 800,
-    cursor: "pointer",
-  },
-  secondary: { background: "#1c1c1c", border: "1px solid #f5f1e6" },
-  message: { margin: 0, minHeight: "1.5em", fontSize: "1.05rem" },
-  footer: { display: "flex", gap: "1.5rem", flexWrap: "wrap", opacity: 0.85, fontSize: "0.85rem" },
-} satisfies Record<string, CSSProperties>;
-
 function CardView({ card, hidden = false }: { card: Card; hidden?: boolean }) {
-  if (hidden) return <div style={{ ...styles.card, ...styles.cardBack }} aria-label="Carta virada" />;
+  if (hidden) return <S.CardBack aria-label="Carta virada" />;
   const red = card.suit === "♥" || card.suit === "♦";
   return (
-    <div style={{ ...styles.card, color: red ? "#c0392b" : "#1c1c1c" }} aria-label={`${card.rank}${card.suit}`}>
-      <span style={styles.cardCorner}>
+    <S.Card $red={red} aria-label={`${card.rank}${card.suit}`}>
+      <S.CardCorner>
         {card.rank}
         {card.suit}
-      </span>
-      <span style={styles.cardCenter}>{card.suit}</span>
-    </div>
+      </S.CardCorner>
+      <S.CardCenter>{card.suit}</S.CardCenter>
+    </S.Card>
   );
 }
 
@@ -206,80 +147,80 @@ export default function BlackjackGame({ player, wallet }: GameProps) {
   const dealerValue = handValue(dealerShown);
 
   return (
-    <div style={styles.root}>
-      <h2 style={styles.title}>Blackjack</h2>
+    <ThemeProvider theme={theme}>
+      <S.Root>
+        <S.Title>Blackjack</S.Title>
 
-      <div style={styles.seat}>
-        <div style={styles.seatLabel}>
-          <span>Dealer</span>
-          {dealerCards.length > 0 && <span style={styles.total}>{hideHole ? `${dealerValue.total} + ?` : dealerValue.total}</span>}
-        </div>
-        <div style={styles.hand}>
-          {dealerCards.map((card, i) => (
-            <CardView key={i} card={card} hidden={hideHole && i === 1} />
-          ))}
-        </div>
-      </div>
-
-      <div style={styles.seat}>
-        <div style={styles.seatLabel}>
-          <span>{player.name}</span>
-          {playerCards.length > 0 && (
-            <span style={styles.total}>
-              {playerValue.soft && playerValue.total < 21 ? `${playerValue.total - 10} / ${playerValue.total}` : playerValue.total}
-            </span>
-          )}
-          {stake > 0 && phase !== "betting" && <span>Aposta: {stake}</span>}
-        </div>
-        <div style={styles.hand}>
-          {playerCards.map((card, i) => (
-            <CardView key={i} card={card} />
-          ))}
-        </div>
-      </div>
-
-      <p style={styles.message}>{message}</p>
-
-      <div style={styles.controls}>
-        {phase === "player" ? (
-          <>
-            <button style={styles.action} onClick={hit}>
-              Pedir carta
-            </button>
-            <button style={{ ...styles.action, ...styles.secondary }} onClick={stand}>
-              Ficar
-            </button>
-            <button
-              style={{ ...styles.action, ...styles.secondary }}
-              onClick={doubleDown}
-              disabled={playerCards.length !== 2 || wallet.balance < stake}
-            >
-              Dobrar ({stake})
-            </button>
-          </>
-        ) : (
-          <>
-            <span>Aposta:</span>
-            {BETS.map((value) => (
-              <button
-                key={value}
-                style={value === bet ? { ...styles.bet, ...styles.betActive } : styles.bet}
-                onClick={() => setBet(value)}
-              >
-                {value}
-              </button>
+        <S.Seat>
+          <S.SeatLabel>
+            <span>Dealer</span>
+            {dealerCards.length > 0 && (
+              <S.Total>{hideHole ? `${dealerValue.total} + ?` : dealerValue.total}</S.Total>
+            )}
+          </S.SeatLabel>
+          <S.Hand>
+            {dealerCards.map((card, i) => (
+              <CardView key={i} card={card} hidden={hideHole && i === 1} />
             ))}
-            <button style={styles.action} onClick={deal}>
-              {phase === "done" ? `Nova mão (${bet})` : `Dar cartas (${bet})`}
-            </button>
-          </>
-        )}
-      </div>
+          </S.Hand>
+        </S.Seat>
 
-      <div style={styles.footer}>
-        <span>Saldo: {wallet.balance} créditos</span>
-        <span>Blackjack paga 3:2 · Dealer fica em 17 · {DECKS} baralhos</span>
-      </div>
-    </div>
+        <S.Seat>
+          <S.SeatLabel>
+            <span>{player.name}</span>
+            {playerCards.length > 0 && (
+              <S.Total>
+                {playerValue.soft && playerValue.total < 21
+                  ? `${playerValue.total - 10} / ${playerValue.total}`
+                  : playerValue.total}
+              </S.Total>
+            )}
+            {stake > 0 && phase !== "betting" && <span>Aposta: {stake}</span>}
+          </S.SeatLabel>
+          <S.Hand>
+            {playerCards.map((card, i) => (
+              <CardView key={i} card={card} />
+            ))}
+          </S.Hand>
+        </S.Seat>
+
+        <S.Message>{message}</S.Message>
+
+        <S.Controls>
+          {phase === "player" ? (
+            <>
+              <S.ActionButton onClick={hit}>Pedir carta</S.ActionButton>
+              <S.ActionButton $secondary onClick={stand}>
+                Ficar
+              </S.ActionButton>
+              <S.ActionButton
+                $secondary
+                onClick={doubleDown}
+                disabled={playerCards.length !== 2 || wallet.balance < stake}
+              >
+                Dobrar ({stake})
+              </S.ActionButton>
+            </>
+          ) : (
+            <>
+              <span>Aposta:</span>
+              {BETS.map((value) => (
+                <S.BetButton key={value} $active={value === bet} onClick={() => setBet(value)}>
+                  {value}
+                </S.BetButton>
+              ))}
+              <S.ActionButton onClick={deal}>
+                {phase === "done" ? `Nova mão (${bet})` : `Dar cartas (${bet})`}
+              </S.ActionButton>
+            </>
+          )}
+        </S.Controls>
+
+        <S.Footer>
+          <span>Saldo: {wallet.balance} créditos</span>
+          <span>Blackjack paga 3:2 · Dealer fica em 17 · {DECKS} baralhos</span>
+        </S.Footer>
+      </S.Root>
+    </ThemeProvider>
   );
 }

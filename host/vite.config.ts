@@ -18,6 +18,7 @@ export default defineConfig({
       shared: {
         react: { singleton: true },
         "react-dom": { singleton: true },
+        "styled-components": { singleton: true },
       },
       dts: false,
     }),

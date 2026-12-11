@@ -1,0 +1,290 @@
+# Casino Launcher
+
+Protótipo de um **launcher de jogos de casino em React**, construído em **micro front ends**. O launcher (o *host*) é a aplicação que o jogador abre. Cada jogo (um *remote*) é uma aplicação React independente, carregada pelo launcher em runtime através de **Module Federation**.
+
+Cada jogo tem o seu próprio projeto, porta, build e testes. Pode ser desenvolvido e publicado sem tocar no launcher; para aparecer no lobby basta acrescentá-lo ao registo de jogos.
+
+> Os créditos são fictícios e os sorteios usam `Math.random`. Não é adequado para jogo a dinheiro real.
+
+---
+
+## Índice
+
+1. [Arquitetura](#arquitetura)
+2. [Stack](#stack)
+3. [Estrutura de pastas](#estrutura-de-pastas)
+4. [Como correr](#como-correr)
+5. [O contrato entre launcher e jogos](#o-contrato-entre-launcher-e-jogos)
+6. [Registo de jogos](#registo-de-jogos)
+7. [Jogos incluídos](#jogos-incluídos)
+8. [Estilos (CSS-in-JS)](#estilos-css-in-js)
+9. [Testes e qualidade](#testes-e-qualidade)
+10. [Adicionar um jogo novo](#adicionar-um-jogo-novo)
+11. [Resolução de problemas](#resolução-de-problemas)
+12. [Limitações conhecidas](#limitações-conhecidas)
+
+---
+
+## Arquitetura
+
+```
+                ┌──────────────────────────────────────────┐
+  Jogador ───▶  │  host (launcher) · http://127.0.0.1:5173  │
+                │  lobby · carteira · ErrorBoundary         │
+                └───────────────┬──────────────────────────┘
+                                │ registerRemotes + loadRemote("<jogo>/Game")
+        ┌───────────────┬───────┴───────┬───────────────┬───────────────┐
+        ▼               ▼               ▼               ▼
+  slots :5174     roulette :5175   blackjack :5176   bingo :5177
+  remoteEntry.js  remoteEntry.js   remoteEntry.js    remoteEntry.js
+  expõe ./Game    expõe ./Game     expõe ./Game      expõe ./Game
+
+  Partilhados como singleton: react, react-dom, styled-components
+  Tipos comuns: packages/game-contract (GameProps, GameWallet)
+```
+
+Fluxo de carregamento:
+
+1. No arranque, o host lê `host/src/games/registry.ts` e regista no runtime de Module Federation cada jogo que tem `remote` definido (`registerRemotes`).
+2. Quando o jogador clica em **Jogar**, o host pede o módulo `<nome-do-remote>/Game` (`loadRemote`). O runtime descarrega o `remoteEntry.js` do jogo e o componente.
+3. O componente do jogo é renderizado dentro do host, com as props do contrato (`player`, `wallet`, `onExit`).
+4. Se o remote não responder, um `ErrorBoundary` mostra uma mensagem com **Tentar novamente** e o resto do launcher continua a funcionar.
+
+O React, o React DOM e o styled-components são **partilhados como singleton**: existe uma única cópia de cada no browser, mesmo com vários jogos carregados.
+
+## Stack
+
+| Peça | Versão |
+|---|---|
+| React | 19 |
+| Vite | 8 |
+| TypeScript | 6 (estrito) |
+| Module Federation | `@module-federation/vite` 1.26 + `@module-federation/runtime` |
+| CSS-in-JS | `styled-components` 6 |
+| Testes | Vitest 5 |
+| Monorepo | npm workspaces |
+
+## Estrutura de pastas
+
+```
+casino-launcher/
+├── package.json                 ← workspace npm e scripts gerais (dev, build, test…)
+├── packages/
+│   └── game-contract/           ← só tipos TypeScript: o contrato launcher ↔ jogos
+├── host/                        ← o launcher (porta 5173)
+│   ├── vite.config.ts           ← Module Federation em modo host
+│   └── src/
+│       ├── main.tsx             ← regista os remotes, ThemeProvider + GlobalStyles
+│       ├── App.tsx / App.styles.ts        ← cabeçalho com saldo, lobby, jogo ativo
+│       ├── federation.ts        ← registerRemotes / loadRemote
+│       ├── games/registry.ts    ← LISTA DE JOGOS
+│       ├── styles/              ← theme.ts, GlobalStyles.ts, styled.d.ts, index.ts
+│       └── components/
+│           ├── GameCard.tsx / GameCard.styles.ts   ← cartão de cada jogo no lobby
+│           ├── GameHost.tsx / GameHost.styles.ts   ← carrega o jogo, loading e erro
+│           └── ErrorBoundary.tsx                   ← isola falhas de um remote
+└── games/
+    ├── slots/                   ← Fruit Slots (porta 5174)
+    ├── roulette/                ← Roleta Europeia (porta 5175)
+    ├── blackjack/               ← Blackjack (porta 5176)
+    └── bingo/                   ← Bingo de 75 bolas (porta 5177)
+```
+
+Todos os jogos seguem a mesma estrutura:
+
+```
+games/<jogo>/
+├── vite.config.ts        ← Module Federation em modo remote, expõe "./Game"
+├── vitest.config.ts      ← config de testes (sem o plugin de federation)   [exceto slots]
+└── src/
+    ├── Game.tsx          ← componente exposto ao launcher (export default)
+    ├── Game.styles.ts    ← styled components do jogo
+    ├── rules.ts          ← regras do jogo em funções puras
+    ├── rules.test.ts     ← testes das regras                                [exceto slots]
+    ├── main.tsx          ← shell standalone: corre o jogo sozinho, com carteira de teste
+    └── styles/           ← tema próprio do jogo, GlobalStyles (só standalone), styled.d.ts
+```
+
+## Como correr
+
+Requisitos: Node 24 e npm 11 (as versões usadas no desenvolvimento).
+
+```bash
+cd casino-launcher
+npm install        # instala e liga todos os workspaces
+npm run dev        # arranca o host e os 4 jogos em paralelo
+```
+
+Abre **http://127.0.0.1:5173**.
+
+| Script (na raiz) | O que faz |
+|---|---|
+| `npm run dev` | Servidores de desenvolvimento do host e de todos os jogos |
+| `npm run build` | `tsc -b` + `vite build` em cada workspace |
+| `npm run preview` | Serve os builds de produção nas mesmas portas |
+| `npm run typecheck` | Só verificação de tipos em cada workspace |
+| `npm test` | Testes de todos os workspaces que os têm |
+
+Para trabalhar num só projeto, usa `-w`:
+
+```bash
+npm run dev -w games/roulette    # só a roleta, em http://127.0.0.1:5175, com carteira de teste
+npm test -w games/blackjack      # só os testes do blackjack
+```
+
+Portas:
+
+| Projeto | Porta | Nome do remote |
+|---|---|---|
+| host | 5173 | `casino_launcher` |
+| slots | 5174 | `slots` |
+| roulette | 5175 | `roulette` |
+| blackjack | 5176 | `blackjack` |
+| bingo | 5177 | `bingo` |
+
+Todos os servidores usam `strictPort`: se a porta estiver ocupada, o arranque falha em vez de escolher outra (o registo aponta para portas fixas).
+
+## O contrato entre launcher e jogos
+
+Definido em `packages/game-contract/index.ts`, um pacote **só de tipos** (não tem código em runtime). Cada jogo exporta por omissão, no módulo `./Game`, um componente React com estas props:
+
+```ts
+interface GameProps {
+  player: { name: string };
+  wallet: GameWallet;
+  onExit(): void;          // pede ao launcher para voltar ao lobby
+}
+
+interface GameWallet {
+  balance: number;                  // saldo atual, em créditos
+  debit(amount: number): boolean;   // debita uma aposta; false se o saldo não chegar
+  credit(amount: number): void;     // credita um prémio
+}
+```
+
+A **carteira pertence ao launcher**. Os jogos nunca alteram o saldo diretamente: pedem um débito antes de jogar e um crédito quando há prémio. Assim o dinheiro fica num único sítio, e um jogo não pode deixar o saldo negativo.
+
+> Como o pacote só tem tipos, importa-o sempre com `import type`. Um import de valor parte o build do Vite.
+
+## Registo de jogos
+
+`host/src/games/registry.ts` lista os jogos do lobby:
+
+```ts
+{
+  id: "roulette",
+  name: "Roleta Europeia",
+  description: "…",
+  accent: "#c0392b",                 // cor do cartão no lobby
+  status: "available",               // ou "coming-soon"
+  remote: {
+    name: "roulette",                // igual ao `name` do federation no projeto do jogo
+    entry: import.meta.env.VITE_ROULETTE_REMOTE_URL ?? "http://127.0.0.1:5175/remoteEntry.js",
+  },
+}
+```
+
+O URL de cada jogo pode ser trocado por variável de ambiente sem mexer no código: `VITE_SLOTS_REMOTE_URL`, `VITE_ROULETTE_REMOTE_URL`, `VITE_BLACKJACK_REMOTE_URL` e `VITE_BINGO_REMOTE_URL`. Serve, por exemplo, para apontar para um ambiente de testes ou para a CDN de produção.
+
+## Jogos incluídos
+
+### Fruit Slots (`games/slots`)
+Slot machine de 3 rolos. Apostas de 10 a 100.
+- Três "7": 50x.
+- Três símbolos iguais: 10x.
+- Dois iguais: 2x.
+
+### Roleta Europeia (`games/roulette`)
+Roda de 37 números (0 a 36). Escolhes uma ficha (5 a 100) e clicas nas casas da mesa; podes fazer várias apostas antes de girar.
+- Pleno: 35:1.
+- Dúzia: 2:1.
+- Vermelho/Preto, Par/Ímpar, 1-18/19-36: 1:1.
+- O zero faz perder todas as apostas exteriores.
+
+### Blackjack (`games/blackjack`)
+Sapato de 6 baralhos, baralhado de novo quando restam menos de 52 cartas. Pedir carta, ficar ou dobrar.
+- Blackjack natural: 3:2.
+- Vitória: 1:1. Empate devolve a aposta.
+- O dealer fica em qualquer 17, incluindo o soft 17.
+- Se o jogador rebentar, perde mesmo que o dealer também rebente.
+
+Ainda não tem split, seguro nem várias mãos.
+
+### Bingo (`games/bingo`)
+Bingo de 75 bolas com cartões 5x5 (B-I-N-G-O) e centro livre. Compras de 1 a 4 cartões a 10, 20 ou 50 créditos cada. Saem 40 bolas e os cartões marcam-se sozinhos. Prémios por cartão no fim da ronda:
+
+| Resultado | Paga |
+|---|---|
+| 1 linha (horizontal, vertical ou diagonal) | 2x |
+| 2 linhas | 5x |
+| 3 ou mais linhas | 20x |
+| Cartão cheio | 500x |
+
+## Estilos (CSS-in-JS)
+
+Todos os estilos usam **styled-components**, na mesma convenção do projeto Quiz. Não há `style=` inline nem ficheiros `.css`.
+
+- Cada projeto tem uma pasta `src/styles/`:
+  - `theme.ts`: `export const theme = {…} as const` e `type ThemeType = typeof theme`.
+  - `styled.d.ts`: liga `ThemeType` ao `DefaultTheme` do styled-components, para `theme.colors.x` ser tipado.
+  - `GlobalStyles.ts`: estilos globais (`createGlobalStyle`).
+  - `index.ts`: re-exporta os três.
+- Os componentes têm um ficheiro `*.styles.ts` ao lado e usam `import * as S from "./X.styles.ts"` (`<S.Header>`, `<S.Card>`…).
+- Estilos dinâmicos via **transient props** com `$` (`$active`, `$accent`, `$marked`…). Estas props não chegam ao DOM.
+- **Cada jogo envolve o seu conteúdo no seu próprio `ThemeProvider`**. Assim usa sempre o seu tema, mesmo renderizado dentro do launcher.
+- **`GlobalStyles` só é usado em `main.tsx`**: no host e nas shells standalone dos jogos. Nunca no `Game.tsx`, para um jogo não alterar os estilos globais do launcher.
+- O `styled-components` é partilhado como singleton no Module Federation. Isto evita várias instâncias da biblioteca no browser, que dariam avisos e classes inconsistentes.
+
+## Testes e qualidade
+
+- As regras de cada jogo estão em `src/rules.ts`, como funções puras sem React. Por isso testam-se diretamente com Vitest, cobrindo fronteiras, casos especiais e entradas inválidas.
+- Contagens atuais:
+
+  | Jogo | Testes |
+  |---|---|
+  | Roleta | 69 |
+  | Blackjack | 50 |
+  | Bingo | 52 |
+  | Slots | ainda sem testes |
+
+- `npm run build` corre o `tsc -b` em modo estrito antes do `vite build`, por isso um erro de tipos parte o build.
+
+## Adicionar um jogo novo
+
+Exemplo com um jogo `poker` na porta 5178:
+
+1. **Copiar** uma pasta existente, por exemplo `games/bingo`, para `games/poker`.
+2. Em `games/poker/package.json`, mudar o nome para `@casino/game-poker`.
+3. Em `games/poker/vite.config.ts`:
+   - mudar a porta para `5178`;
+   - mudar o `name` do federation para `"poker"`;
+   - manter o `exposes: { "./Game": "./src/Game.tsx" }` e os `shared` (react, react-dom, styled-components como singleton).
+4. **Implementar o jogo**:
+   - regras em `src/rules.ts`, com testes em `src/rules.test.ts`;
+   - componente em `src/Game.tsx`, que recebe `GameProps` e envolve o conteúdo no `ThemeProvider` do jogo;
+   - estilos em `src/Game.styles.ts` e tema em `src/styles/theme.ts`.
+5. **Registar no launcher**: acrescentar a entrada em `host/src/games/registry.ts`, com `remote: { name: "poker", entry: "http://127.0.0.1:5178/remoteEntry.js" }`.
+6. **Scripts**: acrescentar `"npm run dev -w games/poker"` aos scripts `dev` e `preview` do `package.json` da raiz.
+7. Correr `npm install` (para o workspace reconhecer o pacote novo), `npm test -w games/poker` e `npm run build`.
+
+## Resolução de problemas
+
+**`ERR_CONNECTION_TIMED_OUT` ao abrir `localhost`**
+Nesta máquina, as ligações ao loopback IPv6 (`::1`) não respondem, e é para lá que `localhost` resolve. Por isso todos os projetos escutam explicitamente em `127.0.0.1`: abre sempre **http://127.0.0.1:5173**.
+
+**"Não foi possível carregar o jogo"**
+O remote desse jogo não está a correr ou não responde no URL do registo. Confirma que o `npm run dev` arrancou todos os projetos (cada um aparece com a sua cor no terminal) e carrega em **Tentar novamente**.
+
+**`Port 517x is already in use`**
+Já há outro processo nessa porta, normalmente um `npm run dev` anterior que ficou aberto. Fecha-o e volta a arrancar.
+
+**Build falha com `"." is not exported … @casino/game-contract`**
+Há um import de valor do pacote de contrato. Usa `import type`: o pacote só exporta tipos.
+
+## Limitações conhecidas
+
+- O saldo vive em memória: reinicia ao recarregar a página. Não há backend, autenticação nem persistência.
+- Os sorteios usam `Math.random` e não há cálculo de margem da casa. Não serve para jogo a dinheiro real.
+- Os prémios do bingo e das slots são valores de protótipo.
+- O blackjack não tem split, seguro nem várias mãos.
+- As slots ainda não têm testes de regras.

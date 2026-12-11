@@ -1,10 +1,10 @@
 import type { GameWallet } from "@casino/game-contract";
 import { useRef, useState } from "react";
+import * as S from "./App.styles.ts";
 import { GameCard } from "./components/GameCard.tsx";
 import { GameHost } from "./components/GameHost.tsx";
 import type { GameDefinition } from "./games/registry.ts";
 import { games } from "./games/registry.ts";
-import "./App.css";
 
 const INITIAL_BALANCE = 1000;
 const PLAYER = { name: "Jogador Demo" };
@@ -34,42 +34,31 @@ export default function App() {
   };
 
   return (
-    <div className="launcher">
-      <header className="launcher__header">
-        <button className="launcher__brand" onClick={() => setActiveGame(null)}>
-          Casino Launcher
-        </button>
-        <div className="launcher__wallet">
-          <span className="launcher__player">{PLAYER.name}</span>
-          <span className="launcher__balance">{balance.toLocaleString("pt-PT")} créditos</span>
-          <button className="launcher__reset" onClick={() => setBalance(INITIAL_BALANCE)}>
-            Repor saldo
-          </button>
-        </div>
-      </header>
+    <S.Layout>
+      <S.Header>
+        <S.Brand onClick={() => setActiveGame(null)}>Casino Launcher</S.Brand>
+        <S.Wallet>
+          <S.Player>{PLAYER.name}</S.Player>
+          <S.Balance>{balance.toLocaleString("pt-PT")} créditos</S.Balance>
+          <S.ResetButton onClick={() => setBalance(INITIAL_BALANCE)}>Repor saldo</S.ResetButton>
+        </S.Wallet>
+      </S.Header>
 
-      <main className="launcher__main">
+      <S.Main>
         {activeGame ? (
-          <GameHost
-            game={activeGame}
-            player={PLAYER}
-            wallet={wallet}
-            onExit={() => setActiveGame(null)}
-          />
+          <GameHost game={activeGame} player={PLAYER} wallet={wallet} onExit={() => setActiveGame(null)} />
         ) : (
           <section>
-            <h1 className="launcher__title">Lobby</h1>
-            <p className="launcher__subtitle">
-              Cada jogo é um micro front end carregado em runtime via Module Federation.
-            </p>
-            <div className="launcher__grid">
+            <S.Title>Lobby</S.Title>
+            <S.Subtitle>Cada jogo é um micro front end carregado em runtime via Module Federation.</S.Subtitle>
+            <S.Grid>
               {games.map((game) => (
                 <GameCard key={game.id} game={game} onPlay={() => setActiveGame(game)} />
               ))}
-            </div>
+            </S.Grid>
           </section>
         )}
-      </main>
-    </div>
+      </S.Main>
+    </S.Layout>
   );
 }

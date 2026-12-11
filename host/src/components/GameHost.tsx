@@ -3,6 +3,7 @@ import { Suspense, lazy, useState, type ComponentType, type LazyExoticComponent 
 import { loadGame } from "../federation.ts";
 import type { GameDefinition } from "../games/registry.ts";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
+import * as S from "./GameHost.styles.ts";
 
 type LazyGame = LazyExoticComponent<ComponentType<GameProps>>;
 
@@ -33,31 +34,31 @@ export function GameHost({ game, ...gameProps }: GameHostProps) {
   };
 
   return (
-    <div className="game-host">
-      <div className="game-host__bar">
-        <button onClick={gameProps.onExit}>Voltar ao lobby</button>
-        <span className="game-host__name">{game.name}</span>
-        <code className="game-host__entry">{remote.entry}</code>
-      </div>
+    <S.Wrapper>
+      <S.Bar>
+        <S.OutlineButton onClick={gameProps.onExit}>Voltar ao lobby</S.OutlineButton>
+        <S.Name>{game.name}</S.Name>
+        <S.Entry>{remote.entry}</S.Entry>
+      </S.Bar>
 
       <ErrorBoundary
         key={attempt}
         fallback={(error) => (
-          <div className="game-host__error">
+          <S.Panel>
             <h2>Não foi possível carregar o jogo</h2>
             <p>
-              O remote <code>{remote.name}</code> não respondeu em <code>{remote.entry}</code>.
-              Confirma que está a correr.
+              O remote <code>{remote.name}</code> não respondeu em <code>{remote.entry}</code>. Confirma que está a
+              correr.
             </p>
-            <pre>{error.message}</pre>
-            <button onClick={retry}>Tentar novamente</button>
-          </div>
+            <S.ErrorDetails>{error.message}</S.ErrorDetails>
+            <S.OutlineButton onClick={retry}>Tentar novamente</S.OutlineButton>
+          </S.Panel>
         )}
       >
-        <Suspense fallback={<div className="game-host__loading">A carregar {game.name}...</div>}>
+        <Suspense fallback={<S.Panel>A carregar {game.name}...</S.Panel>}>
           <Game {...gameProps} />
         </Suspense>
       </ErrorBoundary>
-    </div>
+    </S.Wrapper>
   );
 }

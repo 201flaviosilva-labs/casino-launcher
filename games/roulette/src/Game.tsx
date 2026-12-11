@@ -1,6 +1,9 @@
 import type { GameProps } from "@casino/game-contract";
-import { useState, type CSSProperties } from "react";
-import { type Bet, type Color, betKey, betLabel, colorOf, settle, spinWheel } from "./rules.ts";
+import { useState } from "react";
+import { ThemeProvider } from "styled-components";
+import * as S from "./Game.styles.ts";
+import { type Bet, betKey, betLabel, colorOf, settle, spinWheel } from "./rules.ts";
+import { theme } from "./styles/index.ts";
 
 const CHIPS = [5, 10, 25, 100] as const;
 const SPIN_MS = 1200;
@@ -10,9 +13,6 @@ interface PlacedBet {
   bet: Bet;
   amount: number;
 }
-
-const COLOR_BG: Record<Color, string> = { red: "#c0392b", black: "#1c1c1c", green: "#1e8449" };
-const NEUTRAL_BG = "rgba(0, 0, 0, 0.25)";
 
 // Mesa clássica: linha de cima 3, 6, 9...; meio 2, 5, 8...; baixo 1, 4, 7...
 const ROWS: number[][] = [3, 2, 1].map((start) => Array.from({ length: 12 }, (_, i) => start + i * 3));
@@ -29,102 +29,6 @@ const OUTSIDE: Bet[] = [
   { kind: "odd" },
   { kind: "high" },
 ];
-
-// Estilos inline para não colidir com o CSS do host.
-const styles = {
-  root: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "1.25rem",
-    padding: "1.5rem",
-    borderRadius: 16,
-    background: "radial-gradient(circle at top, #1e8449, #0b3d20)",
-    border: "2px solid #e0a800",
-    color: "#f5f1e6",
-    fontFamily: "system-ui, sans-serif",
-  },
-  header: { display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" },
-  title: { margin: 0, color: "#e0a800", letterSpacing: "0.1em", textTransform: "uppercase" },
-  history: { display: "flex", gap: "0.3rem", flexWrap: "wrap", flex: 1 },
-  historyItem: {
-    display: "grid",
-    placeItems: "center",
-    width: 28,
-    height: 28,
-    borderRadius: "50%",
-    fontSize: "0.75rem",
-    fontWeight: 700,
-  },
-  result: {
-    display: "grid",
-    placeItems: "center",
-    width: 72,
-    height: 72,
-    borderRadius: "50%",
-    fontSize: "1.8rem",
-    fontWeight: 900,
-    border: "3px solid #e0a800",
-  },
-  board: { display: "grid", gridTemplateColumns: "48px repeat(12, minmax(0, 1fr))", gap: 4 },
-  cell: {
-    position: "relative",
-    minHeight: 44,
-    border: "1px solid rgba(255, 255, 255, 0.35)",
-    borderRadius: 6,
-    color: "white",
-    fontWeight: 700,
-    cursor: "pointer",
-    padding: "0.25rem",
-  },
-  chipBadge: {
-    position: "absolute",
-    top: -8,
-    right: -8,
-    minWidth: 24,
-    height: 24,
-    padding: "0 4px",
-    borderRadius: 12,
-    background: "#e0a800",
-    color: "#1b0d00",
-    fontSize: "0.7rem",
-    display: "grid",
-    placeItems: "center",
-    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.5)",
-  },
-  controls: { display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" },
-  chip: {
-    width: 44,
-    height: 44,
-    borderRadius: "50%",
-    border: "3px dashed #f5f1e6",
-    background: "#7d3c98",
-    color: "white",
-    fontWeight: 800,
-    cursor: "pointer",
-  },
-  chipActive: { background: "#e0a800", color: "#1b0d00", borderStyle: "solid" },
-  clear: {
-    padding: "0.6rem 1rem",
-    borderRadius: 10,
-    border: "1px solid #f5f1e6",
-    background: "transparent",
-    color: "#f5f1e6",
-    cursor: "pointer",
-  },
-  spin: {
-    padding: "0.7rem 2rem",
-    borderRadius: 10,
-    border: "none",
-    background: "#c0392b",
-    color: "white",
-    fontWeight: 800,
-    fontSize: "1rem",
-    cursor: "pointer",
-    marginLeft: "auto",
-  },
-  message: { margin: 0, minHeight: "1.5em" },
-  footer: { display: "flex", gap: "1.5rem", flexWrap: "wrap", opacity: 0.85, fontSize: "0.85rem" },
-} satisfies Record<string, CSSProperties>;
 
 export default function RouletteGame({ player, wallet }: GameProps) {
   const [chip, setChip] = useState<number>(CHIPS[1]);
@@ -172,96 +76,82 @@ export default function RouletteGame({ player, wallet }: GameProps) {
     }, SPIN_MS);
   }
 
-  const renderCell = (bet: Bet, label: string, background: string, position: CSSProperties) => {
+  const renderCell = (bet: Bet, label: string, tone: S.CellTone, column: string, row: string) => {
     const key = betKey(bet);
     const amount = bets[key]?.amount;
     return (
-      <button
+      <S.Cell
         key={key}
-        style={{ ...styles.cell, background, ...position }}
+        $tone={tone}
+        $column={column}
+        $row={row}
         onClick={() => place(bet)}
         disabled={spinning}
         title={`Apostar ${chip} em ${betLabel(bet)}`}
       >
         {label}
-        {amount ? <span style={styles.chipBadge}>{amount}</span> : null}
-      </button>
+        {amount ? <S.ChipBadge>{amount}</S.ChipBadge> : null}
+      </S.Cell>
     );
   };
 
   return (
-    <div style={styles.root}>
-      <div style={styles.header}>
-        <h2 style={styles.title}>Roleta Europeia</h2>
-        <div style={styles.history} aria-label="Últimos números">
-          {history.map((n, i) => (
-            <span key={i} style={{ ...styles.historyItem, background: COLOR_BG[colorOf(n)] }}>
-              {n}
-            </span>
+    <ThemeProvider theme={theme}>
+      <S.Root>
+        <S.Header>
+          <S.Title>Roleta Europeia</S.Title>
+          <S.History aria-label="Últimos números">
+            {history.map((n, i) => (
+              <S.HistoryItem key={i} $color={colorOf(n)}>
+                {n}
+              </S.HistoryItem>
+            ))}
+          </S.History>
+          <S.Result $tone={lastNumber === null ? "neutral" : colorOf(lastNumber)} $spinning={spinning}>
+            {spinning ? "..." : (lastNumber ?? "-")}
+          </S.Result>
+        </S.Header>
+
+        <S.Board>
+          {renderCell({ kind: "straight", number: 0 }, "0", "green", "1", "1 / span 3")}
+          {ROWS.map((row, r) =>
+            row.map((n, i) =>
+              renderCell({ kind: "straight", number: n }, String(n), colorOf(n), String(i + 2), String(r + 1)),
+            ),
+          )}
+          {DOZENS.map((bet, d) => renderCell(bet, betLabel(bet), "neutral", `${2 + d * 4} / span 4`, "4"))}
+          {OUTSIDE.map((bet, k) =>
+            renderCell(
+              bet,
+              betLabel(bet),
+              bet.kind === "red" ? "red" : bet.kind === "black" ? "black" : "neutral",
+              `${2 + k * 2} / span 2`,
+              "5",
+            ),
+          )}
+        </S.Board>
+
+        <S.Controls>
+          <span>Ficha:</span>
+          {CHIPS.map((value) => (
+            <S.Chip key={value} $active={value === chip} onClick={() => setChip(value)} disabled={spinning}>
+              {value}
+            </S.Chip>
           ))}
-        </div>
-        <div
-          style={{
-            ...styles.result,
-            background: lastNumber === null ? NEUTRAL_BG : COLOR_BG[colorOf(lastNumber)],
-            opacity: spinning ? 0.4 : 1,
-          }}
-        >
-          {spinning ? "..." : (lastNumber ?? "-")}
-        </div>
-      </div>
+          <S.ClearButton onClick={() => setBets({})} disabled={spinning || total === 0}>
+            Limpar apostas
+          </S.ClearButton>
+          <S.SpinButton onClick={spin} disabled={spinning}>
+            {spinning ? "A girar..." : `Girar (${total})`}
+          </S.SpinButton>
+        </S.Controls>
 
-      <div style={styles.board}>
-        {renderCell({ kind: "straight", number: 0 }, "0", COLOR_BG.green, {
-          gridColumn: "1",
-          gridRow: "1 / span 3",
-        })}
-        {ROWS.map((row, r) =>
-          row.map((n, i) =>
-            renderCell({ kind: "straight", number: n }, String(n), COLOR_BG[colorOf(n)], {
-              gridColumn: String(i + 2),
-              gridRow: String(r + 1),
-            }),
-          ),
-        )}
-        {DOZENS.map((bet, d) =>
-          renderCell(bet, betLabel(bet), NEUTRAL_BG, { gridColumn: `${2 + d * 4} / span 4`, gridRow: "4" }),
-        )}
-        {OUTSIDE.map((bet, k) =>
-          renderCell(
-            bet,
-            betLabel(bet),
-            bet.kind === "red" ? COLOR_BG.red : bet.kind === "black" ? COLOR_BG.black : NEUTRAL_BG,
-            { gridColumn: `${2 + k * 2} / span 2`, gridRow: "5" },
-          ),
-        )}
-      </div>
-
-      <div style={styles.controls}>
-        <span>Ficha:</span>
-        {CHIPS.map((value) => (
-          <button
-            key={value}
-            style={value === chip ? { ...styles.chip, ...styles.chipActive } : styles.chip}
-            onClick={() => setChip(value)}
-            disabled={spinning}
-          >
-            {value}
-          </button>
-        ))}
-        <button style={styles.clear} onClick={() => setBets({})} disabled={spinning || total === 0}>
-          Limpar apostas
-        </button>
-        <button style={styles.spin} onClick={spin} disabled={spinning}>
-          {spinning ? "A girar..." : `Girar (${total})`}
-        </button>
-      </div>
-
-      <p style={styles.message}>{message}</p>
-      <div style={styles.footer}>
-        <span>Saldo: {wallet.balance} créditos</span>
-        <span>Pleno 35:1 · Dúzia 2:1 · Cor, Par/Ímpar, 1-18/19-36 1:1 · O zero perde as apostas exteriores</span>
-      </div>
-    </div>
+        <S.Message>{message}</S.Message>
+        <S.Footer>
+          <span>Saldo: {wallet.balance} créditos</span>
+          <span>Pleno 35:1 · Dúzia 2:1 · Cor, Par/Ímpar, 1-18/19-36 1:1 · O zero perde as apostas exteriores</span>
+        </S.Footer>
+      </S.Root>
+    </ThemeProvider>
   );
 }

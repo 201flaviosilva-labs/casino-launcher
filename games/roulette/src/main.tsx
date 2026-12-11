@@ -1,7 +1,14 @@
 import type { GameWallet } from "@casino/game-contract";
 import { StrictMode, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import styled, { ThemeProvider } from "styled-components";
 import RouletteGame from "./Game.tsx";
+import { GlobalStyles, theme } from "./styles/index.ts";
+
+const Shell = styled.div`
+  max-width: 900px;
+  margin: 2rem auto;
+`;
 
 // Shell mínima para desenvolver o jogo isolado, sem o launcher.
 function Standalone() {
@@ -25,14 +32,17 @@ function Standalone() {
   };
 
   return (
-    <div style={{ maxWidth: 900, margin: "2rem auto" }}>
+    <Shell>
       <RouletteGame player={{ name: "Dev" }} wallet={wallet} onExit={() => undefined} />
-    </div>
+    </Shell>
   );
 }
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Standalone />
+    <ThemeProvider theme={theme}>
+      <GlobalStyles />
+      <Standalone />
+    </ThemeProvider>
   </StrictMode>,
 );
