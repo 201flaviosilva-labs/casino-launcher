@@ -8,9 +8,9 @@
     "games/*"
   ],
   "scripts": {
-    "dev": "concurrently -n host,slots,roulette -c magenta,yellow,red \"npm run dev -w host\" \"npm run dev -w games/slots\" \"npm run dev -w games/roulette\"",
+    "dev": "concurrently -n host,slots,roulette,blackjack -c magenta,yellow,red,green \"npm run dev -w host\" \"npm run dev -w games/slots\" \"npm run dev -w games/roulette\" \"npm run dev -w games/blackjack\"",
     "build": "npm run build --workspaces --if-present",
-    "preview": "concurrently -n host,slots,roulette -c magenta,yellow,red \"npm run preview -w host\" \"npm run preview -w games/slots\" \"npm run preview -w games/roulette\"",
+    "preview": "concurrently -n host,slots,roulette,blackjack -c magenta,yellow,red,green \"npm run preview -w host\" \"npm run preview -w games/slots\" \"npm run preview -w games/roulette\" \"npm run preview -w games/blackjack\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present"
   },

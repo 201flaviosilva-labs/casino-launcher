@@ -46,8 +46,12 @@ export const games: GameDefinition[] = [
   {
     id: "blackjack",
     name: "Blackjack",
-    description: "Chega aos 21 sem rebentar.",
+    description: "Chega aos 21 sem rebentar. Blackjack paga 3:2.",
     accent: "#16a085",
-    status: "coming-soon",
+    status: "available",
+    remote: {
+      name: "blackjack",
+      entry: import.meta.env.VITE_BLACKJACK_REMOTE_URL ?? "http://127.0.0.1:5176/remoteEntry.js",
+    },
   },
 ];

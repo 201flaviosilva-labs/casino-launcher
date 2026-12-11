@@ -1,0 +1,31 @@
+import { federation } from "@module-federation/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+// 127.0.0.1 explícito: nesta máquina o loopback IPv6 (::1, para onde "localhost" resolve) não responde.
+const HOST = "127.0.0.1";
+const PORT = 5176;
+const ORIGIN = `http://${HOST}:${PORT}`;
+
+// Remote "blackjack": expõe ./Game segundo o contrato @casino/game-contract.
+export default defineConfig({
+  base: `${ORIGIN}/`,
+  server: { host: HOST, port: PORT, strictPort: true, origin: ORIGIN, cors: true },
+  preview: { host: HOST, port: PORT, strictPort: true, cors: true },
+  plugins: [
+    federation({
+      name: "blackjack",
+      filename: "remoteEntry.js",
+      exposes: {
+        "./Game": "./src/Game.tsx",
+      },
+      shared: {
+        react: { singleton: true },
+        "react-dom": { singleton: true },
+      },
+      dts: false,
+    }),
+    react(),
+  ],
+  build: { target: "chrome89" },
+});
