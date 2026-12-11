@@ -8,10 +8,11 @@
     "games/*"
   ],
   "scripts": {
-    "dev": "concurrently -n host,slots -c magenta,yellow \"npm run dev -w host\" \"npm run dev -w games/slots\"",
+    "dev": "concurrently -n host,slots,roulette -c magenta,yellow,red \"npm run dev -w host\" \"npm run dev -w games/slots\" \"npm run dev -w games/roulette\"",
     "build": "npm run build --workspaces --if-present",
-    "preview": "concurrently -n host,slots -c magenta,yellow \"npm run preview -w host\" \"npm run preview -w games/slots\"",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "preview": "concurrently -n host,slots,roulette -c magenta,yellow,red \"npm run preview -w host\" \"npm run preview -w games/slots\" \"npm run preview -w games/roulette\"",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

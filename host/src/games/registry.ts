@@ -29,15 +29,19 @@ export const games: GameDefinition[] = [
     status: "available",
     remote: {
       name: "slots",
-      entry: import.meta.env.VITE_SLOTS_REMOTE_URL ?? "http://localhost:5174/remoteEntry.js",
+      entry: import.meta.env.VITE_SLOTS_REMOTE_URL ?? "http://127.0.0.1:5174/remoteEntry.js",
     },
   },
   {
     id: "roulette",
     name: "Roleta Europeia",
-    description: "Roleta de 37 números com apostas simples.",
+    description: "37 números: pleno, cor, par/ímpar, metades e dúzias.",
     accent: "#c0392b",
-    status: "coming-soon",
+    status: "available",
+    remote: {
+      name: "roulette",
+      entry: import.meta.env.VITE_ROULETTE_REMOTE_URL ?? "http://127.0.0.1:5175/remoteEntry.js",
+    },
   },
   {
     id: "blackjack",
