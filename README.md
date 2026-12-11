@@ -33,11 +33,11 @@ Cada jogo tem o seu próprio projeto, porta, build e testes. Pode ser desenvolvi
                 │  lobby · carteira · ErrorBoundary         │
                 └───────────────┬──────────────────────────┘
                                 │ registerRemotes + loadRemote("<jogo>/Game")
-        ┌───────────────┬───────┴───────┬───────────────┬───────────────┬───────────────┐
-        ▼               ▼               ▼               ▼               ▼
-  slots :5174     roulette :5175   blackjack :5176   bingo :5177      dice :5178
-  remoteEntry.js  remoteEntry.js   remoteEntry.js    remoteEntry.js   remoteEntry.js
-  expõe ./Game    expõe ./Game     expõe ./Game      expõe ./Game     expõe ./Game
+        ┌───────────────┬───────┴───────┬───────────────┬───────────────┬───────────────┬───────────────┐
+        ▼               ▼               ▼               ▼               ▼               ▼
+  slots :5174     roulette :5175   blackjack :5176   bingo :5177      dice :5178       crash :5179
+  remoteEntry.js  remoteEntry.js   remoteEntry.js    remoteEntry.js   remoteEntry.js   remoteEntry.js
+  expõe ./Game    expõe ./Game     expõe ./Game      expõe ./Game     expõe ./Game     expõe ./Game
 
   Partilhados como singleton: react, react-dom, styled-components
   Tipos comuns: packages/game-contract (GameProps, GameWallet)
@@ -88,7 +88,8 @@ casino-launcher/
     ├── roulette/                ← Roleta Europeia (porta 5175)
     ├── blackjack/               ← Blackjack (porta 5176)
     ├── bingo/                   ← Bingo de 75 bolas (porta 5177)
-    └── dice/                    ← Role the Dice (porta 5178)
+    ├── dice/                    ← Role the Dice (porta 5178)
+    └── crash/                   ← Crash (porta 5179)
 ```
 
 Todos os jogos seguem a mesma estrutura:
@@ -113,7 +114,7 @@ Requisitos: Node 24 e npm 11 (as versões usadas no desenvolvimento).
 ```bash
 cd casino-launcher
 npm install        # instala e liga todos os workspaces
-npm run dev        # arranca o host e os 5 jogos em paralelo
+npm run dev        # arranca o host e os 6 jogos em paralelo
 ```
 
 Abre **http://127.0.0.1:5173**.
@@ -143,6 +144,7 @@ Portas:
 | blackjack | 5176 | `blackjack` |
 | bingo | 5177 | `bingo` |
 | dice (Role the Dice) | 5178 | `dice` |
+| crash | 5179 | `crash` |
 
 Todos os servidores usam `strictPort`: se a porta estiver ocupada, o arranque falha em vez de escolher outra (o registo aponta para portas fixas).
 
@@ -186,7 +188,7 @@ A **carteira pertence ao launcher**. Os jogos nunca alteram o saldo diretamente:
 }
 ```
 
-O URL de cada jogo pode ser trocado por variável de ambiente sem mexer no código: `VITE_SLOTS_REMOTE_URL`, `VITE_ROULETTE_REMOTE_URL`, `VITE_BLACKJACK_REMOTE_URL`, `VITE_BINGO_REMOTE_URL` e `VITE_DICE_REMOTE_URL`. Serve, por exemplo, para apontar para um ambiente de testes ou para a CDN de produção.
+O URL de cada jogo pode ser trocado por variável de ambiente sem mexer no código: `VITE_SLOTS_REMOTE_URL`, `VITE_ROULETTE_REMOTE_URL`, `VITE_BLACKJACK_REMOTE_URL`, `VITE_BINGO_REMOTE_URL`, `VITE_DICE_REMOTE_URL` e `VITE_CRASH_REMOTE_URL`. Serve, por exemplo, para apontar para um ambiente de testes ou para a CDN de produção.
 
 ## Jogos incluídos
 
@@ -239,6 +241,19 @@ Escolhes um número de 1 a 6 e a aposta (10 a 100) e lanças o dado.
 - Se falhares, perdes a aposta.
 - Mostra os últimos 10 lançamentos.
 
+### Crash (`games/crash`)
+Apostas (10 a 100) e um multiplicador começa a subir a partir de 1,00x, desenhado como uma curva.
+- Carregas em **Retirar** quando quiseres e recebes a aposta × o multiplicador desse instante, arredondado para baixo.
+- Se o foguete rebentar antes de retirares, perdes a aposta.
+- **Retirada automática**: defines um alvo (por exemplo 2,00x) e o jogo retira sozinho se lá chegar. Vazio = manual.
+- A curva cresce como m(t) = e^(0,00012·t), com t em ms: chega a 2x em cerca de 5,8 s.
+- Mostra os últimos 12 pontos de rebentamento.
+
+Fórmula do ponto de rebentamento: 0,97 ÷ (1 − U), com U aleatório entre 0 e 1, em centésimas e limitado entre 1,00x e 1000x.
+- A probabilidade de chegar a um multiplicador m é 0,97 ÷ m.
+- O retorno esperado de retirar em qualquer m é m × 0,97 ÷ m = **97%** (margem da casa de 3%). Nenhum alvo é melhor do que outro; muda só o risco.
+- Cerca de 4% das rondas rebentam logo em 1,00x, antes do primeiro multiplicador a que se pode retirar (1,01x).
+
 ## Estilos (CSS-in-JS)
 
 Todos os estilos usam **styled-components**, na mesma convenção do projeto Quiz. Não há `style=` inline nem ficheiros `.css`.
@@ -265,25 +280,26 @@ Todos os estilos usam **styled-components**, na mesma convenção do projeto Qui
   | Blackjack | 50 |
   | Bingo | 64 |
   | Role the Dice | 52 |
+  | Crash | 53 |
   | Slots | ainda sem testes |
 
 - `npm run build` corre o `tsc -b` em modo estrito antes do `vite build`, por isso um erro de tipos parte o build.
 
 ## Adicionar um jogo novo
 
-Exemplo com um jogo `poker` na porta 5179:
+Exemplo com um jogo `poker` na porta 5180:
 
 1. **Copiar** uma pasta existente, por exemplo `games/bingo`, para `games/poker`.
 2. Em `games/poker/package.json`, mudar o nome para `@casino/game-poker`.
 3. Em `games/poker/vite.config.ts`:
-   - mudar a porta para `5179`;
+   - mudar a porta para `5180`;
    - mudar o `name` do federation para `"poker"`;
    - manter o `exposes: { "./Game": "./src/Game.tsx" }` e os `shared` (react, react-dom, styled-components como singleton).
 4. **Implementar o jogo**:
    - regras em `src/rules.ts`, com testes em `src/rules.test.ts`;
    - componente em `src/Game.tsx`, que recebe `GameProps` e envolve o conteúdo no `ThemeProvider` do jogo;
    - estilos em `src/Game.styles.ts` e tema em `src/styles/theme.ts`.
-5. **Registar no launcher**: acrescentar a entrada em `host/src/games/registry.ts`, com `remote: { name: "poker", entry: "http://127.0.0.1:5179/remoteEntry.js" }`.
+5. **Registar no launcher**: acrescentar a entrada em `host/src/games/registry.ts`, com `remote: { name: "poker", entry: "http://127.0.0.1:5180/remoteEntry.js" }`.
 6. **Scripts**: acrescentar `"npm run dev -w games/poker"` aos scripts `dev` e `preview` do `package.json` da raiz.
 7. Correr `npm install` (para o workspace reconhecer o pacote novo), `npm test -w games/poker` e `npm run build`.
 

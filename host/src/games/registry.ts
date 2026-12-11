@@ -76,4 +76,15 @@ export const games: GameDefinition[] = [
       entry: import.meta.env.VITE_DICE_REMOTE_URL ?? "http://127.0.0.1:5178/remoteEntry.js",
     },
   },
+  {
+    id: "crash",
+    name: "Crash",
+    description: "O multiplicador sobe até rebentar. Retira a tempo e ganha a aposta x multiplicador.",
+    accent: "#e74c3c",
+    status: "available",
+    remote: {
+      name: "crash",
+      entry: import.meta.env.VITE_CRASH_REMOTE_URL ?? "http://127.0.0.1:5179/remoteEntry.js",
+    },
+  },
 ];
