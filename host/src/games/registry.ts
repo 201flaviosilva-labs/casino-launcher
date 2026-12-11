@@ -54,4 +54,15 @@ export const games: GameDefinition[] = [
       entry: import.meta.env.VITE_BLACKJACK_REMOTE_URL ?? "http://127.0.0.1:5176/remoteEntry.js",
     },
   },
+  {
+    id: "bingo",
+    name: "Bingo",
+    description: "75 bolas, até 4 cartões. Linhas e cartão cheio dão prémio.",
+    accent: "#8e44ad",
+    status: "available",
+    remote: {
+      name: "bingo",
+      entry: import.meta.env.VITE_BINGO_REMOTE_URL ?? "http://127.0.0.1:5177/remoteEntry.js",
+    },
+  },
 ];
