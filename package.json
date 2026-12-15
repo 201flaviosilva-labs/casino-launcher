@@ -1,5 +1,15 @@
 {
   "name": "casino-launcher",
+  "description": "Protótipo de launcher de jogos de casino em React com micro front ends (Module Federation). Projeto de laboratório construído por IA.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/201flaviosilva-labs/casino-launcher.git"
+  },
+  "homepage": "https://github.com/201flaviosilva-labs/casino-launcher#readme",
+  "bugs": {
+    "url": "https://github.com/201flaviosilva-labs/casino-launcher/issues"
+  },
   "private": true,
   "type": "module",
   "workspaces": [
@@ -8,14 +18,12 @@
     "games/*"
   ],
   "scripts": {
-    "dev": "concurrently -n host,slots,roulette,blackjack,bingo,dice,crash -c magenta,yellow,red,green,cyan,blue,gray \"npm run dev -w host\" \"npm run dev -w games/slots\" \"npm run dev -w games/roulette\" \"npm run dev -w games/blackjack\" \"npm run dev -w games/bingo\" \"npm run dev -w games/dice\" \"npm run dev -w games/crash\"",
+    "dev": "node scripts/run-all.mjs dev",
     "build": "npm run build --workspaces --if-present",
-    "preview": "concurrently -n host,slots,roulette,blackjack,bingo,dice,crash -c magenta,yellow,red,green,cyan,blue,gray \"npm run preview -w host\" \"npm run preview -w games/slots\" \"npm run preview -w games/roulette\" \"npm run preview -w games/blackjack\" \"npm run preview -w games/bingo\" \"npm run preview -w games/dice\" \"npm run preview -w games/crash\"",
+    "preview": "node scripts/run-all.mjs preview",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build:deploy": "node scripts/build-deploy.mjs",
-    "netlify:preview": "npx netlify-cli deploy --dir=deploy",
-    "netlify:prod": "npx netlify-cli deploy --dir=deploy --prod"
+    "build:deploy": "node scripts/build-deploy.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

@@ -50,7 +50,7 @@ export default function App() {
         ) : (
           <section>
             <S.Title>Lobby</S.Title>
-            <S.Subtitle>Cada jogo é um micro front end carregado em runtime via Module Federation.</S.Subtitle>
+            <S.Subtitle>Cada jogo é um micro front end carregado em runtime via Module Federation. Projeto de laboratório construído por IA.</S.Subtitle>
             <S.Grid>
               {games.map((game) => (
                 <GameCard key={game.id} game={game} onPlay={() => setActiveGame(game)} />

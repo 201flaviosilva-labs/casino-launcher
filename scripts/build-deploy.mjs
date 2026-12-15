@@ -1,11 +1,13 @@
-// Gera a pasta deploy/ com o launcher (host) e todos os jogos, pronta a publicar como um único site (ex.: Netlify).
+// Gera a pasta deploy/ com o launcher (host) e todos os jogos, pronta a publicar como um único site estático.
+// O workflow .github/workflows/deploy-pages.yml usa este script para publicar no GitHub Pages.
 //
 //   deploy/
 //   ├── index.html, assets/...      ← host
-//   ├── _headers                     ← regras de cache para o Netlify
+//   ├── .nojekyll                    ← o GitHub Pages serve os ficheiros tal como estão
 //   └── games/<jogo>/                ← cada jogo, com o seu remoteEntry.js
 //
-// Uso: npm run build:deploy            (corre os testes antes)
+// Uso: npm run build:deploy                              (site na raiz do domínio; corre os testes antes)
+//      BASE_PATH=casino-launcher npm run build:deploy    (site em /casino-launcher/, como no GitHub Pages)
 //      npm run build:deploy -- --skip-tests
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -15,6 +17,19 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "deploy");
 const skipTests = process.argv.includes("--skip-tests");
+
+// Prefixo onde o site é servido: "/" por omissão, "/casino-launcher/" no GitHub Pages.
+// Aceita "casino-launcher", "/casino-launcher" ou "/casino-launcher/".
+const BASE = normalizeBase(process.env.BASE_PATH ?? "/");
+
+function normalizeBase(value) {
+  const trimmed = value.trim().replace(/^\/+|\/+$/g, "");
+  if (/[:\\\s]/.test(trimmed)) {
+    console.error(`BASE_PATH inválido: "${value}". No Git Bash, escreve BASE_PATH=casino-launcher (sem "/" inicial).`);
+    process.exit(1);
+  }
+  return trimmed ? `/${trimmed}/` : "/";
+}
 
 // Todos os jogos em games/ entram automaticamente. O nome da pasta é o nome do remote.
 const games = readdirSync(path.join(ROOT, "games"), { withFileTypes: true })
@@ -41,19 +56,20 @@ if (games.length === 0) {
   process.exit(1);
 }
 console.log(`Jogos: ${games.join(", ")}`);
+console.log(`Base: ${BASE}`);
 
 if (!skipTests) run("Testes", "npm test");
 
-// 1. Cada jogo é compilado para ser servido em /games/<jogo>/.
+// 1. Cada jogo é compilado para ser servido em <base>games/<jogo>/.
 for (const game of games) {
-  run(`Build do jogo ${game}`, `npm run build -w games/${game}`, { PUBLIC_BASE: `/games/${game}/` });
+  run(`Build do jogo ${game}`, `npm run build -w games/${game}`, { PUBLIC_BASE: `${BASE}games/${game}/` });
 }
 
-// 2. O host carrega os jogos do mesmo domínio: VITE_<JOGO>_REMOTE_URL=/games/<jogo>/remoteEntry.js.
+// 2. O host carrega os jogos do mesmo domínio: VITE_<JOGO>_REMOTE_URL=<base>games/<jogo>/remoteEntry.js.
 const hostEnv = Object.fromEntries(
-  games.map((game) => [`VITE_${game.toUpperCase()}_REMOTE_URL`, `/games/${game}/remoteEntry.js`]),
+  games.map((game) => [`VITE_${game.toUpperCase()}_REMOTE_URL`, `${BASE}games/${game}/remoteEntry.js`]),
 );
-run("Build do host", "npm run build -w host", hostEnv);
+run("Build do host", `npm run build -w host -- --base ${BASE}`, hostEnv);
 
 // 3. Junta tudo numa só pasta.
 rmSync(OUT, { recursive: true, force: true });
@@ -62,20 +78,7 @@ for (const game of games) {
   cpSync(path.join(ROOT, "games", game, "dist"), path.join(OUT, "games", game), { recursive: true });
 }
 
-// 4. Regras de cache do Netlify: remoteEntry.js e index.html sem cache (para apanhar versões novas logo);
-//    ficheiros em assets/ têm hash no nome e podem ficar em cache longa.
-const IMMUTABLE = "  Cache-Control: public, max-age=31536000, immutable";
-const NO_CACHE = "  Cache-Control: no-cache";
-const headers = [
-  "# Gerado por scripts/build-deploy.mjs. Não editar à mão.",
-  "/index.html",
-  NO_CACHE,
-  "/assets/*",
-  IMMUTABLE,
-  ...games.flatMap((game) => [`/games/${game}/remoteEntry.js`, NO_CACHE, `/games/${game}/assets/*`, IMMUTABLE]),
-  "",
-].join("\n");
-writeFileSync(path.join(OUT, "_headers"), headers);
+// 4. Sem processamento Jekyll no GitHub Pages: esconderia os ficheiros começados por "_" do Module Federation.
+writeFileSync(path.join(OUT, ".nojekyll"), "");
 
-console.log(`\nPronto: ${path.relative(ROOT, OUT)}/ tem o launcher e ${games.length} jogos.`);
-console.log("Publica com: npm run netlify:preview  |  npm run netlify:prod  |  ou arrasta a pasta deploy/ para o Netlify.");
+console.log(`\nPronto: ${path.relative(ROOT, OUT)}/ tem o launcher e ${games.length} jogos, servidos em ${BASE}.`);

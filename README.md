@@ -6,6 +6,8 @@ Cada jogo tem o seu próprio projeto, porta, build e testes. Pode ser desenvolvi
 
 > Os créditos são fictícios e os sorteios usam `Math.random`. Não é adequado para jogo a dinheiro real.
 
+> **Projeto de laboratório construído por IA.** Todo o código, testes e documentação deste repositório foram gerados por inteligência artificial, com orientação e revisão humana. É um projeto de teste, para explorar micro front ends com Module Federation, e não um produto. Usa-o como referência e por tua conta e risco.
+
 ---
 
 ## Índice
@@ -20,9 +22,10 @@ Cada jogo tem o seu próprio projeto, porta, build e testes. Pode ser desenvolvi
 8. [Estilos (CSS-in-JS)](#estilos-css-in-js)
 9. [Testes e qualidade](#testes-e-qualidade)
 10. [Adicionar um jogo novo](#adicionar-um-jogo-novo)
-11. [Deploy (Netlify)](#deploy-netlify)
+11. [Deploy (GitHub Pages)](#deploy-github-pages)
 12. [Resolução de problemas](#resolução-de-problemas)
 13. [Limitações conhecidas](#limitações-conhecidas)
+14. [Licença](#licença)
 
 ---
 
@@ -113,6 +116,7 @@ games/<jogo>/
 Requisitos: Node 24 e npm 11 (as versões usadas no desenvolvimento).
 
 ```bash
+git clone https://github.com/201flaviosilva-labs/casino-launcher.git
 cd casino-launcher
 npm install        # instala e liga todos os workspaces
 npm run dev        # arranca o host e os 6 jogos em paralelo
@@ -127,8 +131,7 @@ Abre **http://127.0.0.1:5173**.
 | `npm run preview` | Serve os builds de produção nas mesmas portas |
 | `npm run typecheck` | Só verificação de tipos em cada workspace |
 | `npm test` | Testes de todos os workspaces que os têm |
-| `npm run build:deploy` | Gera a pasta `deploy/` com tudo pronto a publicar (ver [Deploy](#deploy-netlify)) |
-| `npm run netlify:preview` / `netlify:prod` | Publica a pasta `deploy/` no Netlify (pré-visualização / produção) |
+| `npm run build:deploy` | Gera a pasta `deploy/` com tudo pronto a publicar (ver [Deploy](#deploy-github-pages)) |
 
 Para trabalhar num só projeto, usa `-w`:
 
@@ -303,47 +306,52 @@ Exemplo com um jogo `poker` na porta 5180:
    - componente em `src/Game.tsx`, que recebe `GameProps` e envolve o conteúdo no `ThemeProvider` do jogo;
    - estilos em `src/Game.styles.ts` e tema em `src/styles/theme.ts`.
 5. **Registar no launcher**: acrescentar a entrada em `host/src/games/registry.ts`, com `remote: { name: "poker", entry: "http://127.0.0.1:5180/remoteEntry.js" }`.
-6. **Scripts**: acrescentar `"npm run dev -w games/poker"` aos scripts `dev` e `preview` do `package.json` da raiz.
+6. **Scripts**: nada a fazer. `npm run dev`, `npm run preview` (via `scripts/run-all.mjs`) e `npm run build:deploy` descobrem sozinhos os jogos em `games/`.
 7. Correr `npm install` (para o workspace reconhecer o pacote novo), `npm test -w games/poker` e `npm run build`.
 
-## Deploy (Netlify)
+## Deploy (GitHub Pages)
 
-`npm run build:deploy` gera a pasta `deploy/` com o launcher e todos os jogos, pronta a publicar como **um único site**:
+O workflow `.github/workflows/deploy-pages.yml` publica o launcher e todos os jogos no GitHub Pages a cada push na `main`. Também pode ser corrido à mão em **Actions → Deploy no GitHub Pages → Run workflow**. O site fica em **https://201flaviosilva-labs.github.io/casino-launcher/**.
+
+Para ativar, uma única vez: **Settings → Pages → Source: GitHub Actions**.
+
+O workflow corre `npm ci` e depois `npm run build:deploy` com `BASE_PATH=/<repositório>/`. O script (`scripts/build-deploy.mjs`) gera a pasta `deploy/` com tudo, pronta a publicar como **um único site**:
 
 ```
 deploy/
 ├── index.html, assets/…        ← launcher (host)
-├── _headers                     ← regras de cache para o Netlify
+├── .nojekyll                    ← o GitHub Pages serve os ficheiros tal como estão
 └── games/
     ├── slots/                   ← remoteEntry.js + assets/
     ├── roulette/
     └── …                        ← um por jogo
 ```
 
-O que o script (`scripts/build-deploy.mjs`) faz:
+O que o script faz:
 
 1. Corre os testes. `npm run build:deploy -- --skip-tests` salta este passo.
-2. Faz o build de cada jogo com `PUBLIC_BASE=/games/<jogo>/`. Sem esta variável, o `base` continua a ser o endereço local do `npm run dev`.
-3. Faz o build do host com `VITE_<JOGO>_REMOTE_URL=/games/<jogo>/remoteEntry.js`. Assim os jogos carregam do mesmo domínio que o launcher, sem configurar CORS.
-4. Junta tudo em `deploy/` e escreve o `_headers`: `index.html` e cada `remoteEntry.js` sem cache, para uma versão nova aparecer logo; `assets/` com cache longa, porque os ficheiros têm hash no nome.
+2. Faz o build de cada jogo com `PUBLIC_BASE=<base>games/<jogo>/`. Sem esta variável, o `base` continua a ser o endereço local do `npm run dev`.
+3. Faz o build do host com `--base <base>` e `VITE_<JOGO>_REMOTE_URL=<base>games/<jogo>/remoteEntry.js`. Assim os jogos carregam do mesmo domínio que o launcher, sem configurar CORS.
+4. Junta tudo em `deploy/` e escreve o `.nojekyll`, para o GitHub Pages não esconder os ficheiros começados por `_` que o Module Federation gera.
 
 Os jogos novos em `games/` entram automaticamente no script.
 
-Formas de publicar:
+Para gerar localmente o mesmo build do GitHub Pages:
 
-- **Arrastar e largar:** na app do Netlify, cria um site com deploy manual e larga a pasta `deploy`.
-- **Netlify CLI:**
-  - `npm run netlify:preview` gera um URL de pré-visualização.
-  - `npm run netlify:prod` publica em produção.
-  - Da primeira vez pede login e para escolher ou criar o site.
-- **Deploy contínuo por Git:** liga o repositório no Netlify. O `netlify.toml` já indica o comando (`npm run build:deploy`) e a pasta a publicar (`deploy`). Se o projeto estiver dentro de outro repositório, define o *Base directory* como `casino-launcher`.
+```bash
+BASE_PATH=casino-launcher npm run build:deploy
+```
+
+> No Git Bash (Windows), escreve `BASE_PATH=casino-launcher`, sem `/` inicial. O Git Bash converte valores começados por `/` em caminhos do Windows, e o script recusa-os.
+
+> O GitHub Pages não permite definir cabeçalhos de cache. Depois de publicar, um jogo pode demorar alguns minutos a aparecer atualizado.
 
 > Depois de um `build:deploy`, as pastas `dist` ficam com os caminhos de produção. Para voltar a usar o `npm run preview` local, corre de novo `npm run build`.
 
 ## Resolução de problemas
 
 **`ERR_CONNECTION_TIMED_OUT` ao abrir `localhost`**
-Nesta máquina, as ligações ao loopback IPv6 (`::1`) não respondem, e é para lá que `localhost` resolve. Por isso todos os projetos escutam explicitamente em `127.0.0.1`: abre sempre **http://127.0.0.1:5173**.
+Em algumas máquinas, as ligações ao loopback IPv6 (`::1`) não respondem, e é para lá que `localhost` resolve. Por isso todos os projetos escutam explicitamente em `127.0.0.1`: abre sempre **http://127.0.0.1:5173**.
 
 **"Não foi possível carregar o jogo"**
 O remote desse jogo não está a correr ou não responde no URL do registo. Confirma que o `npm run dev` arrancou todos os projetos (cada um aparece com a sua cor no terminal) e carrega em **Tentar novamente**.
@@ -361,3 +369,9 @@ Há um import de valor do pacote de contrato. Usa `import type`: o pacote só ex
 - Os prémios do bingo e das slots são valores de protótipo.
 - O blackjack não tem split, seguro nem várias mãos.
 - As slots ainda não têm testes de regras.
+
+## Licença
+
+[MIT](LICENSE). Repositório: [github.com/201flaviosilva-labs/casino-launcher](https://github.com/201flaviosilva-labs/casino-launcher).
+
+Problemas e sugestões: [issues](https://github.com/201flaviosilva-labs/casino-launcher/issues).

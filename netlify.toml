@@ -1,8 +1,0 @@
-# Netlify: build e publicação do launcher e de todos os jogos num único site.
-# Se este projeto estiver dentro de outro repositório, define no Netlify o "Base directory" para casino-launcher.
-[build]
-  command = "npm run build:deploy"
-  publish = "deploy"
-
-[build.environment]
-  NODE_VERSION = "24"
