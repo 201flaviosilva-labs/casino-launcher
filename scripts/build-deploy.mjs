@@ -10,7 +10,7 @@
 //      BASE_PATH=casino-launcher npm run build:deploy    (site em /casino-launcher/, como no GitHub Pages)
 //      npm run build:deploy -- --skip-tests
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -80,5 +80,9 @@ for (const game of games) {
 
 // 4. Sem processamento Jekyll no GitHub Pages: esconderia os ficheiros começados por "_" do Module Federation.
 writeFileSync(path.join(OUT, ".nojekyll"), "");
+
+// 5. Links diretos para um jogo (ex.: /casino-launcher/blackjack): o GitHub Pages serve o 404.html
+//    em qualquer caminho que não exista, e o launcher lê o jogo do URL.
+copyFileSync(path.join(OUT, "index.html"), path.join(OUT, "404.html"));
 
 console.log(`\nPronto: ${path.relative(ROOT, OUT)}/ tem o launcher e ${games.length} jogos, servidos em ${BASE}.`);

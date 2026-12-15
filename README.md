@@ -50,7 +50,8 @@ Cada jogo tem o seu próprio projeto, porta, build e testes. Pode ser desenvolvi
 Fluxo de carregamento:
 
 1. No arranque, o host lê `host/src/games/registry.ts` e regista no runtime de Module Federation cada jogo que tem `remote` definido (`registerRemotes`).
-2. Quando o jogador clica em **Jogar**, o host pede o módulo `<nome-do-remote>/Game` (`loadRemote`). O runtime descarrega o `remoteEntry.js` do jogo e o componente.
+2. Quando o jogador clica em **Jogar**, o URL passa a ter o sub-path do jogo (ex.: `http://127.0.0.1:5173/blackjack`, ou `/casino-launcher/blackjack` no GitHub Pages). Abrir esse URL diretamente, ou partilhá-lo, abre o mesmo jogo; os botões Voltar/Avançar do browser também funcionam. Um id desconhecido ou de um jogo "em breve" volta ao lobby. A lógica está em `host/src/routing.ts`, sem router externo.
+3. O host pede o módulo `<nome-do-remote>/Game` (`loadRemote`). O runtime descarrega o `remoteEntry.js` do jogo e o componente.
 3. O componente do jogo é renderizado dentro do host, com as props do contrato (`player`, `wallet`, `onExit`).
 4. Se o remote não responder, um `ErrorBoundary` mostra uma mensagem com **Tentar novamente** e o resto do launcher continua a funcionar.
 
@@ -81,6 +82,7 @@ casino-launcher/
 │       ├── main.tsx             ← regista os remotes, ThemeProvider + GlobalStyles
 │       ├── App.tsx / App.styles.ts        ← cabeçalho com saldo, lobby, jogo ativo
 │       ├── federation.ts        ← registerRemotes / loadRemote
+│       ├── routing.ts           ← sub-path de cada jogo (/blackjack…), com testes
 │       ├── games/registry.ts    ← LISTA DE JOGOS
 │       ├── styles/              ← theme.ts, GlobalStyles.ts, styled.d.ts, index.ts
 │       └── components/
@@ -282,7 +284,8 @@ Todos os estilos usam **styled-components**, na mesma convenção do projeto Qui
 
   | Jogo | Testes |
   |---|---|
-  | Roleta | 69 |
+  | Host (rotas) | 27 |
+    | Roleta | 69 |
   | Blackjack | 50 |
   | Bingo | 64 |
   | Role the Dice | 52 |
